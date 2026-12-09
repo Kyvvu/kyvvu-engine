@@ -31,7 +31,7 @@ dependencies = [
     # RFC 8785 (JCS) canonical JSON for the sha256 redaction digest; Apache-2.0,
     # pure Python, no dependencies.
     "rfc8785>=0.1.4",
-    "pyyaml>=6.0",
+    "pyyaml>=6.0.4",
     "google-re2>=1.1",
     "opentelemetry-api>=1.20.0",
     "opentelemetry-sdk>=1.45.0",
