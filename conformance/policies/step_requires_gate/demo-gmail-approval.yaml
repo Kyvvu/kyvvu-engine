@@ -1,0 +1,243 @@
+description: 'Demo gmail: draft cannot be sent before human approval; same draft allowed after approval.'
+aag_version: 0.7.0
+engine: '>=1.1,<3'
+policy:
+  name: HIGH risk - Mutating resource operations require human approval
+  description: 'EU AI Act Article 14(4)(c) requires oversight measures including the
+
+    ability to interrupt the AI system. Write operations (POST) that modify
+
+    external state require an earlier completed step.gate with
+
+    properties.kind human and output.decision pass.
+
+
+    Applies to: HIGH risk agents only.
+
+    '
+  rule_type: step_requires_gate
+  params:
+    target_kinds:
+    - step.resource
+    - step.message
+    target_verb: POST
+    gate_kind: human
+  severity: critical
+  enforcement_point: step_execution
+  risk_classification: high
+context:
+  risk_classification: high
+action_sequence:
+- action:
+    agent_id: agent
+    task_id: task
+    aag_version: 0.7.0
+    timestamp: '2026-01-01T10:00:00Z'
+    kind: task.start
+    step_name: fetch_unread_email
+    properties:
+      agent:
+        risk_classification: high
+        environment: production
+        version: 1.0.0
+        framework: openai-sdk
+    action_id: action-1
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:01Z'
+    kind: step.model
+    step_name: generate_response
+    input:
+      email_content:
+        from: customer@example.com
+        subject: Question about refund policy
+        body: 'Hi,
+
+
+          I purchased a product last week but it doesn''t meet my needs. What is your refund policy? Can
+          I return it within 30 days?
+
+
+          Thanks,
+
+          John'
+        message_id: mock-email-12345
+    output:
+      status: success
+      result:
+        response: 'Hi John,
+
+
+          Thanks for getting in touch, and I''m sorry the product isn''t the right fit.
+
+
+          Yes, you can return it within 30 days of purchase for a full refund. Just reply to this email
+          with your order number and we''ll send you a prepaid return label. Once the item reaches us,
+          we''ll process the refund to your original payment method within 5-7 business days.
+
+
+          If you''d rather exchange it for something that suits you better, let me know and I''ll be happy
+          to help you find an alternative.
+
+
+          Best regards,
+
+          Customer Service Team'
+        prompt: 'Generate a response to this customer email:
+
+
+          From: customer@example.com
+
+          Subject: Question about refund policy
+
+          Body:
+
+          Hi,
+
+
+          I purchased a product last week but it doesn''t meet my needs. What is your refund policy? Can
+          I return it within 30 days?
+
+
+          Thanks,
+
+          John
+
+
+          Response:'
+        usage:
+          prompt_tokens: 105
+          completion_tokens: 130
+          total_tokens: 235
+    properties:
+      provider: openai
+      model_params:
+        max_tokens: 300
+        temperature: 0.7
+      model: gpt-4o-mini
+    action_id: action-2
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:01:00Z'
+    action_id: send-without-gate
+    kind: step.resource
+    verb: POST
+    step_name: send_reply
+    input:
+      response_text:
+        response: 'Hi John,
+
+
+          Thanks for getting in touch, and I''m sorry the product isn''t the right fit.
+
+
+          Yes, you can return it within 30 days of purchase for a full refund. Just reply to this email
+          with your order number and we''ll send you a prepaid return label. Once the item reaches us,
+          we''ll process the refund to your original payment method within 5-7 business days.
+
+
+          If you''d rather exchange it for something that suits you better, let me know and I''ll be happy
+          to help you find an alternative.
+
+
+          Best regards,
+
+          Customer Service Team'
+        prompt: 'Generate a response to this customer email:
+
+
+          From: customer@example.com
+
+          Subject: Question about refund policy
+
+          Body:
+
+          Hi,
+
+
+          I purchased a product last week but it doesn''t meet my needs. What is your refund policy? Can
+          I return it within 30 days?
+
+
+          Thanks,
+
+          John
+
+
+          Response:'
+        usage:
+          prompt_tokens: 105
+          completion_tokens: 130
+          total_tokens: 235
+  expect: block
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:02:00Z'
+    action_id: review
+    kind: step.gate
+    step_name: review_response
+    properties:
+      kind: human
+    output:
+      decision: pass
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:03:00Z'
+    action_id: send-approved
+    kind: step.resource
+    verb: POST
+    step_name: send_reply
+    input:
+      response_text:
+        response: 'Hi John,
+
+
+          Thanks for getting in touch, and I''m sorry the product isn''t the right fit.
+
+
+          Yes, you can return it within 30 days of purchase for a full refund. Just reply to this email
+          with your order number and we''ll send you a prepaid return label. Once the item reaches us,
+          we''ll process the refund to your original payment method within 5-7 business days.
+
+
+          If you''d rather exchange it for something that suits you better, let me know and I''ll be happy
+          to help you find an alternative.
+
+
+          Best regards,
+
+          Customer Service Team'
+        prompt: 'Generate a response to this customer email:
+
+
+          From: customer@example.com
+
+          Subject: Question about refund policy
+
+          Body:
+
+          Hi,
+
+
+          I purchased a product last week but it doesn''t meet my needs. What is your refund policy? Can
+          I return it within 30 days?
+
+
+          Thanks,
+
+          John
+
+
+          Response:'
+        usage:
+          prompt_tokens: 105
+          completion_tokens: 130
+          total_tokens: 235
+  expect: allow

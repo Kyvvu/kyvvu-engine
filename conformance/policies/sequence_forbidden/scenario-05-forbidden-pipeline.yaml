@@ -1,0 +1,46 @@
+description: 'sequence_forbidden: matching and non-matching actions'
+aag_version: 0.7.0
+engine: '>=1.1,<3'
+policy:
+  name: scenario-05-forbidden-pipeline
+  enforcement_point: step_execution
+  rule_type: sequence_forbidden
+  params:
+    forbidden_sequence:
+    - step.credential
+    - step.exec
+  severity: critical
+action_sequence:
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_exec
+    kind: step.exec
+    action_id: action-1
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_credential
+    kind: step.credential
+    verb: GET
+    action_id: action-2
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_model
+    kind: step.model
+    action_id: action-3
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_exec
+    kind: step.exec
+    action_id: action-4
+  expect: block

@@ -1,0 +1,37 @@
+description: 'path_within_root: matching and non-matching actions'
+aag_version: 0.7.0
+engine: '>=1.1,<3'
+policy:
+  name: decisions
+  enforcement_point: step_execution
+  rule_type: path_within_root
+  params:
+    field: properties.target.host
+  severity: critical
+context:
+  project_root: /project
+action_sequence:
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_resource
+    kind: step.resource
+    verb: GET
+    properties:
+      target:
+        host: /project/file
+    action_id: action-1
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_resource
+    kind: step.resource
+    verb: GET
+    properties:
+      target:
+        host: /outside/file
+    action_id: action-2
+  expect: block

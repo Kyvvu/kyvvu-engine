@@ -1,0 +1,91 @@
+[build-system]
+requires = ["setuptools>=84.0.0", "wheel"]
+build-backend = "_build_backend"
+backend-path = ["."]
+
+[project]
+name = "kyvvu-cli"
+dynamic = ["version"]
+description = "Kyvvu command-line tools for policy trials and platform diagnostics"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+authors = [{ name = "Kyvvu B.V.", email = "info@kyvvu.com" }]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+]
+dependencies = [
+    "kyvvu-engine>=2.0.0,<3.0.0",
+    "typer>=0.12",
+    "rich>=13",
+    "httpx>=0.27",
+    "tomli-w>=1.0",
+    "python-dotenv>=1.0",
+]
+
+[project.urls]
+Documentation = "https://docs.kyvvu.com/"
+Changelog = "https://docs.kyvvu.com/reference/changelog"
+Issues = "https://github.com/Kyvvu/kyvvu-engine/issues"
+
+[project.scripts]
+kyvvu = "kyvvu_cli.main:app"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "mypy>=1.0.0",
+    # Strict mypy follows the engine sources, including its optional serve modules.
+    "kyvvu-engine[serve]>=2.0.0,<3.0.0",
+    "types-PyYAML>=6.0",
+]
+
+[tool.uv.sources]
+kyvvu-engine = { workspace = true }
+
+[tool.uv]
+# The version is read from __version__.py, which uv does not watch by default:
+# without this an editable install keeps its old version after a bump.
+cache-keys = [{ file = "pyproject.toml" }, { file = "kyvvu_cli/__version__.py" }]
+
+[tool.setuptools.dynamic]
+version = {attr = "kyvvu_cli.__version__.__version__"}
+
+[tool.setuptools.packages.find]
+include = ["kyvvu_cli", "kyvvu_cli.*"]
+
+[tool.setuptools.package-data]
+kyvvu_cli = ["py.typed", "_build_info.json", "templates/default/*.tmpl"]
+
+[tool.pytest.ini_options]
+# A hanging test fails at 120 s instead of holding the run.
+timeout = 120
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["integration: requires a running local platform"]
+
+[tool.mypy]
+mypy_path = ["../kyvvu-engine"]
+strict = true
+
+[[tool.mypy.overrides]]
+module = "tomli_w"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "re2"
+ignore_missing_imports = true
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]

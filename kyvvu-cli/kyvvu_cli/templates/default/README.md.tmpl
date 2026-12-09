@@ -1,0 +1,61 @@
+# $PROJECT_NAME
+
+A minimal Kyvvu-instrumented agent.
+
+## Setup
+
+    pip install -r requirements.txt
+
+That is enough to run it. With no `KV_API_KEY`, `agent.py` needs no account:
+it governs itself offline against the decorator package's example manifest (16 policies, OWASP
++ EU AI Act) and saves its trace to `.kyvvu/trace.jsonl`.
+
+To connect it to the platform, add a key and run it again -- nothing else
+changes:
+
+    kyvvu connect
+    # open the email link, check the code, approve
+    # writes KV_API_KEY, KV_API_URL and KV_AGENT_KEY to .env
+
+For a framework agent, follow its integration's installation guide at
+https://docs.kyvvu.com/. Run `kyvvu integrations` to see installation hints
+supplied by installed integration providers, and `kyvvu docs` for their
+versioned documentation.
+
+`kyvvu connect` sets `KV_ENVIRONMENT=development` only when creating a new
+`.env`, and reports that choice. Existing `.env` files keep their settings.
+Offline, the scaffold defaults to development. On the platform, the engine
+defaults to production when no environment is configured.
+Copy `.env.example` for an explicit development choice, and set
+`KV_ENVIRONMENT` deliberately wherever you deploy.
+
+`kyvvu connect` also creates your account when needed. `kyvvu login` remains
+available for browser approval.
+
+## Run
+
+    python agent.py
+
+Four steps run in one task: a resource fetch, a model call, a reply sent to
+the user, and a code execution. The reply draws a **warning** -- the model's
+output reaches a person with no gate after the model call, so it is neither
+marked as AI-generated nor preceded by an AI disclosure (EU AI Act Art. 50).
+The code execution is **blocked** on purpose -- no approval gate precedes it
+(OWASP ASI05). The warning is a compliance finding and the block a security
+stop; together they are the local demo. Offline, the decorator package loads
+its example manifest (16 policies, OWASP + EU AI Act). With an API key,
+registration assigns no manifests. Name/purpose are stored on the platform
+only with `store_metadata=True`; otherwise the agent is shown by its key. Open the platform's Manifests page and
+assign a manifest to the agent before running it again.
+
+Offline, task steps go to `.kyvvu/trace.jsonl` and incidents to
+`.kyvvu/trace.incidents.jsonl`, and the run exits 0.
+Incident records have `enforcement_point` and `violations`; task steps carry `seq`. With a key it
+appears in your dashboard at platform.kyvvu.com, on the Logs page.
+
+## Inspect it
+
+`kyvvu connect` also signs the CLI in, so you can inspect the connected agent:
+
+    kyvvu agent list           # your agent, with its platform-assigned id
+    kyvvu policy list          # the policies assigned to it

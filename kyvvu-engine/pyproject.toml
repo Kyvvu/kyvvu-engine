@@ -1,0 +1,127 @@
+[build-system]
+requires = ["setuptools>=84.0.0", "wheel"]
+build-backend = "_build_backend"
+backend-path = ["."]
+
+[project]
+name = "kyvvu-engine"
+dynamic = ["version"]
+description = "Standalone policy evaluation engine for AI governance under the EU AI Act"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [
+    {name = "Kyvvu B.V.", email = "info@kyvvu.com"},
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+]
+keywords = ["ai", "compliance", "eu-ai-act", "policy-enforcement", "governance"]
+dependencies = [
+    "pydantic>=2.0",
+    # RFC 8785 (JCS) canonical JSON for the sha256 redaction digest; Apache-2.0,
+    # pure Python, no dependencies.
+    "rfc8785>=0.1.4",
+    "pyyaml>=6.0",
+    "google-re2>=1.1",
+    "opentelemetry-api>=1.20.0",
+    "opentelemetry-sdk>=1.45.0",
+    "opentelemetry-exporter-otlp-proto-http>=1.45.0",
+]
+
+[project.scripts]
+kyvvu-serve = "kyvvu_engine.serve.launcher:app"
+
+[project.urls]
+Documentation = "https://docs.kyvvu.com/"
+Changelog = "https://docs.kyvvu.com/reference/changelog"
+Issues = "https://github.com/Kyvvu/kyvvu-engine/issues"
+
+[project.optional-dependencies]
+# The conformance runner (`python -m kyvvu_engine.conformance`) validates
+# cases against the pinned AAG schema; evaluation itself needs none of it.
+# Without rfc3339-validator jsonschema skips `format: date-time`.
+conformance = [
+    "jsonschema>=4.23,<5",
+    "rfc3339-validator>=0.1.4",
+    "packaging>=24",
+]
+dev = [
+    "pytest>=7.4.0",
+    "jsonschema>=4.23,<5",
+    "rfc3339-validator>=0.1.4",
+    "packaging>=24",
+    "types-jsonschema>=4.23",
+    "pytest-asyncio>=0.21.0",
+    "httpx>=0.24.0",
+    "types-PyYAML>=6.0",
+    # CI runs `mypy --strict kyvvu_engine/`; before the workspace it came from a
+    # bare `pip install ruff mypy` in checks.yml rather than from this extra.
+    "mypy>=1.0.0",
+]
+serve = [
+    "typer>=0.12",
+    "fastapi>=0.100.0",
+    "uvicorn>=0.23.0",
+    # FastAPI calls opentelemetry-api itself; 1.46.0 fails every request in
+    # get_logger, 1.46.1 fixed it.
+    "opentelemetry-api!=1.46.0",
+]
+
+[tool.uv]
+# The version is read from __version__.py, which uv does not watch by default:
+# without this an editable install keeps its old version after a bump.
+cache-keys = [{ file = "pyproject.toml" }, { file = "kyvvu_engine/__version__.py" }]
+
+[tool.setuptools.dynamic]
+version = {attr = "kyvvu_engine.__version__.__version__"}
+
+[tool.setuptools.packages.find]
+include = ["kyvvu_engine", "kyvvu_engine.*"]
+
+# PEP 561 marker: template YAML lives with each integration.
+[tool.setuptools.package-data]
+kyvvu_engine = ["py.typed", "_build_info.json", "project_probe.schema.json", "agent_profile.schema.json", "conformance/*.json"]
+
+[tool.pytest.ini_options]
+# A hanging test fails at 120 s instead of holding the run.
+timeout = 120
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+asyncio_mode = "auto"
+markers = ["latency: timing-sensitive engine performance tests"]
+
+[tool.mypy]
+strict = true
+
+[[tool.mypy.overrides]]
+module = "re2"
+ignore_missing_imports = true
+
+[tool.ruff]
+target-version = "py311"
+line-length = 160
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S"]
+# UP042 (str + Enum -> StrEnum) became reachable when the target moved to
+# py311. It is not a spelling change: StrEnum changes str() and
+# format() of every member, which reaches wire values, log text and
+# stored columns. Converting them is a decision of its own, not a lint fix.
+# UP017 (timezone.utc -> datetime.UTC) is a pure spelling change across
+# ~170 files; it is deferred so the Python floor change stays reviewable.
+ignore = ["UP017", "UP042"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]

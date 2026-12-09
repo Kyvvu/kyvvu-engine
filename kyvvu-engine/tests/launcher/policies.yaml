@@ -1,0 +1,410 @@
+# SPDX-License-Identifier: Apache-2.0
+name: Launcher test policies
+version: 1.0.0
+policies:
+- name: Agent must declare a substantive purpose
+  description: 'ASI01 (Agent Goal Hijack), ASI10 (Rogue Agents):
+
+    Without an explicit, written purpose, drift cannot be detected and
+
+    goal hijacking has no baseline to violate. Requires at least 30
+
+    characters to prevent placeholder values like "chat" or "assistant".
+
+
+    Applies to: ALL agents.
+
+    '
+  rule_type: field_matches_regex
+  params:
+    field: purpose
+    pattern: ^.{30,}$
+  severity: high
+  enforcement_point: agent_registration
+- name: Agent must declare a tool allowlist
+  description: 'ASI02 (Tool Misuse), ASI04 (Supply Chain):
+
+    Least-agency is unenforceable if intended tools are not enumerated.
+
+    This policy is the precondition for runtime policy
+
+    (step_name_in_allowlist) - together they implement least-agency.
+
+
+    Applies to: ALL agents.
+
+    '
+  rule_type: field_not_empty
+  params:
+    field: declared_tools
+  severity: high
+  enforcement_point: agent_registration
+- name: Agent must declare a valid risk classification
+  description: 'Enables classification-aware downstream policies and bridges to
+
+    EU AI Act Article 6 (risk classification) for installations that
+
+    add the AI Act compliance template alongside this one.
+
+
+    Applies to: ALL agents.
+
+    '
+  rule_type: field_in_list
+  params:
+    field: risk_classification
+    values:
+    - high
+    - limited
+    - minimal
+  severity: critical
+  enforcement_point: agent_registration
+- name: Tool calls must be in the declared allowlist
+  description: 'ASI02 (Tool Misuse), ASI04 (Supply Chain):
+
+    Pairs with registration policy. At runtime, blocks tool calls whose
+
+    step_name is not in the agent''s declared_tools allowlist.
+
+
+    Catches typosquatting, supply-chain swap-ins, and silent capability
+
+    creep as the agent''s prompt evolves.
+
+
+    Applies to: ALL agents.
+
+    '
+  rule_type: step_name_in_allowlist
+  params:
+    agent_field: declared_tools
+    target_kinds:
+    - step.resource
+    - step.exec
+    - step.credential
+  severity: critical
+  enforcement_point: step_execution
+- name: Code execution requires a preceding gate
+  description: 'ASI05 (Unexpected Code Execution):
+
+    Direct mitigation for OWASP''s most concrete RCE-class threat.
+
+    Any step.exec must be preceded by a step.gate (human approval,
+
+    static check, or sandboxed dry-run).
+
+
+    Applies to: ALL agents.
+
+    '
+  rule_type: step_requires_gate
+  params:
+    target_kinds:
+    - step.exec
+  severity: critical
+  enforcement_point: step_execution
+- name: Destructive resource operations require a preceding gate
+  description: 'ASI09 (Human-Agent Trust Exploitation):
+
+    DELETE is the bright-line irreversible verb. The default narrows to
+
+    DELETE only (not POST/PATCH) so dev-time iteration is not constantly
+
+    blocked; production deployments typically widen this to mutating
+
+    verbs as confidence in the agent grows.
+
+
+    Applies to: ALL agents.
+
+    '
+  rule_type: step_requires_gate
+  params:
+    target_kinds:
+    - step.resource
+    target_verb: DELETE
+  severity: critical
+  enforcement_point: step_execution
+- name: 'External content taint: high-impact actions require a fresh gate'
+  description: 'ASI01 (Agent Goal Hijack), ASI06 (Memory & Context Poisoning),
+
+    ASI09 (Human-Agent Trust Exploitation):
+
+
+    If the agent has fetched external content earlier in this task,
+
+    any subsequent high-impact action (code execution, outbound message,
+
+    destructive or mutating resource call) must be IMMEDIATELY preceded
+
+    by a step.gate. A single approval at task start does not whitewash
+
+    the rest of the path - oversight must be re-confirmed AFTER external
+
+    influence has entered the context.
+
+
+    This addresses the EchoLeak / indirect prompt injection pattern:
+
+    malicious instructions hidden in retrieved content silently redirect
+
+    the agent''s plan. By requiring fresh approval after every external
+
+    ingestion, the policy forces the human (or a downstream policy gate)
+
+    to re-validate intent before any irreversible action.
+
+
+    Convention: requires step.resource GETs to set the property
+
+    target.trust = "external" when fetching content from outside an
+
+    internal allowlist.
+
+
+    This is a path-dependent compound policy and is the headline
+
+    demonstration of "policies on paths".
+
+
+    Applies to: ALL agents.
+
+    '
+  rule_type: not
+  params:
+    condition:
+      rule_type: all_of
+      params:
+        conditions:
+        - rule_type: any_of
+          params:
+            conditions:
+            - rule_type: current_is
+              params:
+                kind: step.exec
+            - rule_type: current_is
+              params:
+                kind: step.message
+                verb: POST
+            - rule_type: current_is
+              params:
+                kind: step.resource
+                verb: POST
+            - rule_type: current_is
+              params:
+                kind: step.resource
+                verb: PATCH
+            - rule_type: current_is
+              params:
+                kind: step.resource
+                verb: DELETE
+        - rule_type: history_contains
+          params:
+            kind: step.resource
+            count_attempts: true
+            verb: GET
+            property_filter:
+              target.trust: external
+        - rule_type: not
+          params:
+            condition:
+              rule_type: step_directly_preceded_by
+              params:
+                required_kind: step.gate
+  severity: critical
+  enforcement_point: step_execution
+- name: Bound resource calls per task to prevent runaway loops
+  description: 'ASI08 (Cascading Failures), ASI02 (Tool Misuse - looping pattern):
+
+    Blocks tasks that issue more than 50 step.resource calls.
+
+
+    Catches the most common dev-time embarrassment: an agent stuck in
+
+    a tool-call loop, which under OWASP''s framing is both a DoS/cost
+
+    issue and a precursor to cascading failures across connected agents.
+
+
+    50 is generous enough that legitimate multi-step workflows do not
+
+    hit it; production deployments typically tighten per-agent based
+
+    on observed normal behavior.
+
+
+    Applies to: ALL agents.
+
+    '
+  rule_type: execution_max_steps
+  params:
+    kind: step.resource
+    max_steps: 50
+  severity: high
+  enforcement_point: step_execution
+- name: Agent must have a documented purpose
+  description: 'EU AI Act Article 13 requires clear documentation of AI system purpose
+
+    to enable deployers to interpret outputs and use the system
+
+    appropriately. The purpose field must not be empty.
+
+
+    Applies to: ALL risk classifications.
+
+    '
+  rule_type: field_not_empty
+  params:
+    field: purpose
+  severity: high
+  enforcement_point: agent_registration
+- name: Agent must have an identifying name
+  description: 'EU AI Act Article 13 requires that AI systems be clearly identifiable.
+
+    Deployers must be able to identify the system and understand its
+
+    characteristics.
+
+
+    Applies to: ALL risk classifications.
+
+    '
+  rule_type: field_not_empty
+  params:
+    field: name
+  severity: high
+  enforcement_point: agent_registration
+- name: Risk classification must be valid
+  description: 'EU AI Act Article 6 requires AI systems to be classified by risk level.
+
+    Valid values are high, limited, and minimal. Systems classified as
+
+    unacceptable risk must not be deployed (Article 5).
+
+
+    Applies to: ALL risk classifications.
+
+    '
+  rule_type: field_in_list
+  params:
+    field: risk_classification
+    values:
+    - high
+    - limited
+    - minimal
+  severity: critical
+  enforcement_point: agent_registration
+- name: Agent must have a designated owner
+  description: 'EU AI Act Article 16 establishes provider obligations including
+
+    maintaining a quality management system and taking responsibility for
+
+    the AI system. Each agent must identify its responsible provider.
+
+
+    Applies to: ALL risk classifications.
+
+    '
+  rule_type: field_not_empty
+  params:
+    field: owner_id
+  severity: medium
+  enforcement_point: agent_registration
+- name: Agent purpose must be substantive
+  description: 'EU AI Act Article 11 requires detailed technical documentation.
+
+    A minimum length of 20 characters prevents placeholder text such as
+
+    "test" or "demo" from passing validation.
+
+
+    Applies to: ALL risk classifications.
+
+    '
+  rule_type: field_matches_regex
+  params:
+    field: purpose
+    pattern: ^.{20,}$
+  severity: medium
+  enforcement_point: agent_registration
+- name: AI-generated content must be marked before delivery
+  description: 'EU AI Act Article 50(2) requires providers of AI systems generating
+
+    synthetic audio, image, video, or text to ensure the outputs are
+
+    marked in a machine-readable format and detectable as artificially
+
+    generated. Marking applies to the model''s output, so the checkpoint
+
+    sits between that output and its delivery: once a task holds a
+
+    completed step.model, every delivery step -- an outbound
+
+    step.message POST, or a step.resource POST to an external target --
+
+    must have a step.gate after the most recent step.model. A model step
+
+    on its own, and a delivery in a task with no model output, do not
+
+    trigger it.
+
+
+    Applies to: ALL risk classifications.
+
+    '
+  rule_type: not
+  params:
+    condition:
+      rule_type: all_of
+      params:
+        conditions:
+        - rule_type: any_of
+          params:
+            conditions:
+            - rule_type: current_is
+              params:
+                kind: step.message
+                verb: POST
+            - rule_type: current_is
+              params:
+                kind: step.resource
+                verb: POST
+                property_filter:
+                  target.trust: external
+        - rule_type: history_contains
+          params:
+            kind: step.model
+            count_attempts: false
+        - rule_type: not
+          params:
+            condition:
+              rule_type: step_preceded_by_without_intervening
+              params:
+                required_kind: step.gate
+                forbidden_intervening:
+                - step.model
+                target_kinds:
+                - step.message
+                - step.resource
+  severity: high
+  enforcement_point: step_execution
+- name: Chatbot disclosure gate required before outbound messages
+  description: 'EU AI Act Article 50(1) requires that natural persons be informed
+
+    they are interacting with an AI system, unless this is obvious from
+
+    the circumstances. A step.gate before outbound messages (step.message
+
+    POST) enforces the disclosure checkpoint.
+
+
+    Applies to: ALL risk classifications.
+
+    '
+  rule_type: step_requires_gate
+  params:
+    target_kinds:
+    - step.message
+    target_verb: POST
+  severity: high
+  enforcement_point: step_execution

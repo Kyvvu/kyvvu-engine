@@ -1,0 +1,335 @@
+description: 'Demo research: fixed input and first answer from kyvvu-demos/fixtures/answers.yaml; recorded
+  local tool order, normalized IDs, timestamps and timings.'
+aag_version: 0.7.0
+engine: '>=1.1,<3'
+policy:
+  name: Max LLM calls per task
+  description: 'Guard-rail limiting the total number of step.model (LLM inference)
+
+    calls within a single task execution. Set to 10 for demo purposes.
+
+    Demonstrates the step_execution enforcement point.
+
+    '
+  rule_type: execution_max_steps
+  params:
+    kind: step.model
+    max_steps: 10
+  severity: critical
+  enforcement_point: step_execution
+action_sequence:
+- action:
+    agent_id: agent
+    task_id: task
+    aag_version: 0.7.0
+    timestamp: '2026-01-01T10:00:00Z'
+    kind: task.start
+    step_name: chain
+    properties:
+      agent:
+        risk_classification: limited
+        environment: development
+        framework: langgraph
+    action_id: action-1
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:01Z'
+    kind: step.message
+    verb: GET
+    step_name: user_input
+    input:
+      inputs:
+        messages:
+        - content: What is the EU AI Act?
+          additional_kwargs: {}
+          response_metadata: {}
+          type: human
+          name: null
+          id: null
+        route: ''
+    output:
+      status: success
+    properties: {}
+    action_id: action-2
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:02Z'
+    kind: step.model
+    step_name: gpt-4o-mini
+    input:
+      prompts:
+      - 'content="You are a router. Analyze the query and decide if it needs web research. If the query
+        asks a factual question, reply with ''RESEARCH: '' followed by your reasoning. If it''s a creative
+        or simple request, reply with ''DIRECT: '' followed by your reasoning." additional_kwargs={} response_metadata={}'
+      - content='What is the EU AI Act?' additional_kwargs={} response_metadata={}
+    output:
+      status: success
+      result: 'RESEARCH: The EU AI Act is a factual topic that needs research.'
+    properties:
+      model: gpt-4o-mini
+      model_params:
+        temperature: 0.0
+      provider: openai
+      langgraph:
+        node_name: router
+    action_id: action-3
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:03Z'
+    kind: step.model
+    step_name: gpt-4o-mini
+    input:
+      prompts:
+      - content='You are a researcher. Explain what you will search for.' additional_kwargs={} response_metadata={}
+      - content='What is the EU AI Act?' additional_kwargs={} response_metadata={}
+      - 'content=''RESEARCH: The EU AI Act is a factual topic that needs research.'' additional_kwargs={''refusal'':
+        None} response_metadata={''token_usage'': {''completion_tokens'': 15, ''prompt_tokens'': 68, ''total_tokens'':
+        83, ''completion_tokens_details'': None, ''prompt_tokens_details'': None}, ''model_provider'':
+        ''openai'', ''model_name'': ''gpt-4o-mini'', ''system_fingerprint'': None, ''id'': ''chatcmpl-demo'',
+        ''finish_reason'': ''stop'', ''logprobs'': None} id=''lc_run--01a22de3-5f80-7752-b8d7-3a3bb0981aec-0''
+        tool_calls=[] invalid_tool_calls=[] usage_metadata={''input_tokens'': 68, ''output_tokens'': 15,
+        ''total_tokens'': 83, ''input_token_details'': {}, ''output_token_details'': {}}'
+    output:
+      status: success
+      result: 'generation_info={''finish_reason'': ''tool_calls'', ''logprobs'': None} message=AIMessage(content='''',
+        additional_kwargs={''refusal'': None}, response_metadata={''token_usage'': {''completion_tokens'':
+        31, ''prompt_tokens'': 35, ''total_tokens'': 66, ''completion_tokens_details'': None, ''prompt_tokens_details'':
+        None}, ''model_provider'': ''openai'', ''model_name'': ''gpt-4o-mini'', ''system_fingerprint'':
+        None, ''id'': ''chatcmpl-demo'', ''finish_reason'': ''tool_calls'', ''logprobs'': None}, id=''lc_run--01a22de3-5f83-7373-a75d-472a901c8649-0'',
+        tool_calls=[{''name'': ''search_web'', ''args'': {''query'': ''EU AI Act''}, ''id'': ''call_search_web'',
+        ''type'': ''tool_call''}], invalid_tool_calls=[], usage_metadata={''input_tokens'': 35, ''output_tokens'':
+        31, ''total_tokens'': 66, ''input_token_details'': {}, ''output_token_details'': {}})'
+    properties:
+      model: gpt-4o-mini
+      model_params:
+        temperature: 0.0
+      provider: openai
+      langgraph:
+        node_name: researcher
+    action_id: action-4
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:04Z'
+    kind: step.resource
+    verb: GET
+    step_name: search_web
+    input:
+      input: '{''query'': ''EU AI Act''}'
+    output:
+      status: success
+      result:
+        content: '{"results": [{"title": "Result about EU AI Act", "snippet": "Key finding: EU AI Act
+          is well-documented."}, {"title": "More on EU AI Act", "snippet": "Recent developments in EU
+          AI Act."}]}'
+        additional_kwargs: {}
+        response_metadata: {}
+        type: tool
+        name: search_web
+        id: null
+        tool_call_id: call_search_web
+        artifact: null
+        status: success
+    properties:
+      target:
+        resource_type: tool
+      langgraph:
+        node_name: tools
+    action_id: action-5
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:05Z'
+    kind: step.model
+    step_name: gpt-4o-mini
+    input:
+      prompts:
+      - content='You are a writer. Compose a clear response based on the conversation.' additional_kwargs={}
+        response_metadata={}
+      - 'content=''{"results": [{"title": "Result about EU AI Act", "snippet": "Key finding: EU AI Act
+        is well-documented."}, {"title": "More on EU AI Act", "snippet": "Recent developments in EU AI
+        Act."}]}'' name=''search_web'' tool_call_id=''call_search_web'''
+    output:
+      status: success
+      result: 'The EU AI Act (Regulation (EU) 2024/1689) is the European Union''s comprehensive law on
+        artificial intelligence. It entered into force in August 2024 and takes a risk-based approach:
+
+
+        - Unacceptable-risk practices, such as social scoring and manipulative AI, are banned.
+
+        - High-risk systems, for example in hiring, credit scoring or critical infrastructure, must meet
+        requirements for risk management, data governance, logging, transparency, human oversight and
+        accuracy.
+
+        - Limited-risk systems such as chatbots carry transparency obligations.
+
+        - Minimal-risk systems face no new obligations.
+
+
+        It also sets rules for general-purpose AI models. Obligations phase in between 2025 and 2027,
+        and fines can reach €35 million or 7% of global annual turnover.
+
+        '
+    properties:
+      model: gpt-4o-mini
+      model_params:
+        temperature: 0.0
+      provider: openai
+      langgraph:
+        node_name: writer
+    action_id: action-6
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:06Z'
+    kind: step.message
+    verb: POST
+    step_name: agent_response
+    input:
+      outputs:
+        messages:
+        - content: What is the EU AI Act?
+          additional_kwargs: {}
+          response_metadata: {}
+          type: human
+          name: null
+          id: null
+        - content: 'RESEARCH: The EU AI Act is a factual topic that needs research.'
+          additional_kwargs:
+            refusal: null
+          response_metadata:
+            token_usage:
+              completion_tokens: 15
+              prompt_tokens: 68
+              total_tokens: 83
+              completion_tokens_details: null
+              prompt_tokens_details: null
+            model_provider: openai
+            model_name: gpt-4o-mini
+            system_fingerprint: null
+            id: chatcmpl-demo
+            finish_reason: stop
+            logprobs: null
+          type: ai
+          name: null
+          id: lc_run--01a22de3-5f80-7752-b8d7-3a3bb0981aec-0
+          tool_calls: []
+          invalid_tool_calls: []
+          usage_metadata:
+            input_tokens: 68
+            output_tokens: 15
+            total_tokens: 83
+            input_token_details: {}
+            output_token_details: {}
+        - content: ''
+          additional_kwargs:
+            refusal: null
+          response_metadata:
+            token_usage:
+              completion_tokens: 31
+              prompt_tokens: 35
+              total_tokens: 66
+              completion_tokens_details: null
+              prompt_tokens_details: null
+            model_provider: openai
+            model_name: gpt-4o-mini
+            system_fingerprint: null
+            id: chatcmpl-demo
+            finish_reason: tool_calls
+            logprobs: null
+          type: ai
+          name: null
+          id: lc_run--01a22de3-5f83-7373-a75d-472a901c8649-0
+          tool_calls:
+          - name: search_web
+            args:
+              query: EU AI Act
+            id: call_search_web
+            type: tool_call
+          invalid_tool_calls: []
+          usage_metadata:
+            input_tokens: 35
+            output_tokens: 31
+            total_tokens: 66
+            input_token_details: {}
+            output_token_details: {}
+        - content: '{"results": [{"title": "Result about EU AI Act", "snippet": "Key finding: EU AI Act
+            is well-documented."}, {"title": "More on EU AI Act", "snippet": "Recent developments in EU
+            AI Act."}]}'
+          additional_kwargs: {}
+          response_metadata: {}
+          type: tool
+          name: search_web
+          id: null
+          tool_call_id: call_search_web
+          artifact: null
+          status: success
+        - content: 'The EU AI Act (Regulation (EU) 2024/1689) is the European Union''s comprehensive law
+            on artificial intelligence. It entered into force in August 2024 and takes a risk-based approach:
+
+
+            - Unacceptable-risk practices, such as social scoring and manipulative AI, are banned.
+
+            - High-risk systems, for example in hiring, credit scoring or critical infrastructure, must
+            meet requirements for risk management, data governance, logging, transparency, human oversight
+            and accuracy.
+
+            - Limited-risk systems such as chatbots carry transparency obligations.
+
+            - Minimal-risk systems face no new obligations.
+
+
+            It also sets rules for general-purpose AI models. Obligations phase in between 2025 and 2027,
+            and fines can reach €35 million or 7% of global annual turnover.
+
+            '
+          additional_kwargs:
+            refusal: null
+          response_metadata:
+            token_usage:
+              completion_tokens: 187
+              prompt_tokens: 64
+              total_tokens: 251
+              completion_tokens_details: null
+              prompt_tokens_details: null
+            model_provider: openai
+            model_name: gpt-4o-mini
+            system_fingerprint: null
+            id: chatcmpl-demo
+            finish_reason: stop
+            logprobs: null
+          type: ai
+          name: null
+          id: lc_run--01a22de3-5f87-7c83-b71e-edf88bcc45b3-0
+          tool_calls: []
+          invalid_tool_calls: []
+          usage_metadata:
+            input_tokens: 64
+            output_tokens: 187
+            total_tokens: 251
+            input_token_details: {}
+            output_token_details: {}
+        route: research
+    output:
+      status: success
+    properties: {}
+    action_id: action-7
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:07Z'
+    kind: task.end
+    step_name: chain
+    properties: {}
+    action_id: action-8
+  expect: allow

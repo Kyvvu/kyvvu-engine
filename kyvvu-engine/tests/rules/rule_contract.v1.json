@@ -1,0 +1,1138 @@
+{
+  "contract_version": 1,
+  "rules": {
+    "all_of": {
+      "enforcement_points": [
+        "agent_registration",
+        "step_execution"
+      ],
+      "params": {
+        "conditions": {
+          "items": {
+            "properties": {
+              "params": {
+                "required": false,
+                "type": "object"
+              },
+              "rule_type": {
+                "required": true,
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "required": true,
+          "type": "array"
+        }
+      }
+    },
+    "any_of": {
+      "enforcement_points": [
+        "agent_registration",
+        "step_execution"
+      ],
+      "params": {
+        "conditions": {
+          "items": {
+            "properties": {
+              "params": {
+                "required": false,
+                "type": "object"
+              },
+              "rule_type": {
+                "required": true,
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "required": true,
+          "type": "array"
+        }
+      }
+    },
+    "conditional_successor_required": {
+      "enforcement_points": [
+        "step_execution"
+      ],
+      "params": {
+        "forbidden_kinds": {
+          "items": {
+            "enum": [
+              "step.credential",
+              "step.exec",
+              "step.gate",
+              "step.message",
+              "step.model",
+              "step.resource",
+              "step.self",
+              "step.unknown",
+              "task.end",
+              "task.error",
+              "task.idle",
+              "task.start"
+            ],
+            "type": "string"
+          },
+          "required": false,
+          "type": "array"
+        },
+        "required_kind": {
+          "enum": [
+            "step.credential",
+            "step.exec",
+            "step.gate",
+            "step.message",
+            "step.model",
+            "step.resource",
+            "step.self",
+            "step.unknown",
+            "task.end",
+            "task.error",
+            "task.idle",
+            "task.start"
+          ],
+          "required": false,
+          "type": "string"
+        },
+        "trigger_condition": {
+          "path": "full",
+          "properties": {
+            "field": {
+              "required": true,
+              "type": "string"
+            },
+            "op": {
+              "enum": [
+                "above",
+                "below",
+                "contains",
+                "equals"
+              ],
+              "required": true,
+              "type": "string"
+            },
+            "value": {
+              "required": true
+            }
+          },
+          "required": true,
+          "type": "object"
+        },
+        "trigger_kinds": {
+          "items": {
+            "enum": [
+              "step.credential",
+              "step.exec",
+              "step.gate",
+              "step.message",
+              "step.model",
+              "step.resource",
+              "step.self",
+              "step.unknown",
+              "task.end",
+              "task.error",
+              "task.idle",
+              "task.start"
+            ],
+            "type": "string"
+          },
+          "required": true,
+          "type": "array"
+        }
+      }
+    },
+    "current_is": {
+      "enforcement_points": [
+        "step_execution"
+      ],
+      "params": {
+        "kind": {
+          "enum": [
+            "step.credential",
+            "step.exec",
+            "step.gate",
+            "step.message",
+            "step.model",
+            "step.resource",
+            "step.self",
+            "step.unknown",
+            "task.end",
+            "task.error",
+            "task.idle",
+            "task.start"
+          ],
+          "required": true,
+          "type": "string"
+        },
+        "property_filter": {
+          "path": "property",
+          "required": false,
+          "type": "object"
+        },
+        "verb": {
+          "enum": [
+            "DELETE",
+            "GET",
+            "PATCH",
+            "POST"
+          ],
+          "required": false,
+          "type": "string"
+        }
+      }
+    },
+    "domain_allowlist": {
+      "enforcement_points": [
+        "step_execution"
+      ],
+      "params": {
+        "allowed_domains": {
+          "required": true,
+          "type": "array"
+        },
+        "target_kinds": {
+          "items": {
+            "enum": [
+              "step.credential",
+              "step.exec",
+              "step.gate",
+              "step.message",
+              "step.model",
+              "step.resource",
+              "step.self",
+              "step.unknown",
+              "task.end",
+              "task.error",
+              "task.idle",
+              "task.start"
+            ],
+            "type": "string"
+          },
+          "required": true,
+          "type": "array"
+        }
+      }
+    },
+    "execution_max_steps": {
+      "enforcement_points": [
+        "step_execution"
+      ],
+      "params": {
+        "kind": {
+          "enum": [
+            "step.credential",
+            "step.exec",
+            "step.gate",
+            "step.message",
+            "step.model",
+            "step.resource",
+            "step.self",
+            "step.unknown",
+            "task.end",
+            "task.error",
+            "task.idle",
+            "task.start"
+          ],
+          "required": true,
+          "type": "string"
+        },
+        "max_steps": {
+          "minimum": 0,
+          "required": true,
+          "type": "integer"
+        },
+        "step_name": {
+          "required": false,
+          "type": "string"
+        },
+        "verb": {
+          "enum": [
+            "DELETE",
+            "GET",
+            "PATCH",
+            "POST"
+          ],
+          "required": false,
+          "type": "string"
+        }
+      }
+    },
+    "field_in_list": {
+      "enforcement_points": [
+        "agent_registration",
+        "step_execution"
+      ],
+      "params": {
+        "field": {
+          "path": "full",
+          "required": true,
+          "type": "string"
+        },
+        "values": {
+          "required": true,
+          "type": "array"
+        }
+      }
+    },
+    "field_matches_regex": {
+      "enforcement_points": [
+        "agent_registration",
+        "step_execution"
+      ],
+      "params": {
+        "field": {
+          "path": "full",
+          "required": true,
+          "type": "string"
+        },
+        "pattern": {
+          "required": true,
+          "type": "string"
+        }
+      }
+    },
+    "field_not_empty": {
+      "enforcement_points": [
+        "agent_registration",
+        "step_execution"
+      ],
+      "params": {
+        "field": {
+          "path": "full",
+          "required": true,
+          "type": "string"
+        }
+      }
+    },
+    "history_contains": {
+      "enforcement_points": [
+        "step_execution"
+      ],
+      "params": {
+        "count_attempts": {
+          "required": true,
+          "type": "boolean"
+        },
+        "kind": {
+          "enum": [
+            "step.credential",
+            "step.exec",
+            "step.gate",
+            "step.message",
+            "step.model",
+            "step.resource",
+            "step.self",
+            "step.unknown",
+            "task.end",
+            "task.error",
+            "task.idle",
+            "task.start"
+          ],
+          "required": true,
+          "type": "string"
+        },
+        "output_filter": {
+          "path": "output",
+          "required": false,
+          "type": "object"
+        },
+        "property_filter": {
+          "path": "property",
+          "required": false,
+          "type": "object"
+        },
+        "verb": {
+          "enum": [
+            "DELETE",
+            "GET",
+            "PATCH",
+            "POST"
+          ],
+          "required": false,
+          "type": "string"
+        }
+      }
+    },
+    "max_consecutive_same_type": {
+      "enforcement_points": [
+        "step_execution"
+      ],
+      "params": {
+        "kind": {
+          "enum": [
+            "step.credential",
+            "step.exec",
+            "step.gate",
+            "step.message",
+            "step.model",
+            "step.resource",
+            "step.self",
+            "step.unknown",
+            "task.end",
+            "task.error",
+            "task.idle",
+            "task.start"
+          ],
+          "required": true,
+          "type": "string"
+        },
+        "max_consecutive": {
+          "minimum": 0,
+          "required": true,
+          "type": "integer"
+        }
+      }
+    },
+    "not": {
+      "enforcement_points": [
+        "agent_registration",
+        "step_execution"
+      ],
+      "params": {
+        "condition": {
+          "properties": {
+            "params": {
+              "required": false,
+              "type": "object"
+            },
+            "rule_type": {
+              "required": true,
+              "type": "string"
+            }
+          },
+          "required": true,
+          "type": "object"
+        }
+      }
+    },
+    "path_within_root": {
+      "enforcement_points": [
+        "step_execution"
+      ],
+      "params": {
+        "field": {
+          "default": "properties.target.host",
+          "path": "full",
+          "required": false,
+          "type": "string"
+        },
+        "target_kinds": {
+          "items": {
+            "enum": [
+              "step.credential",
+              "step.exec",
+              "step.gate",
+              "step.message",
+              "step.model",
+              "step.resource",
+              "step.self",
+              "step.unknown",
+              "task.end",
+              "task.error",
+              "task.idle",
+              "task.start"
+            ],
+            "type": "string"
+          },
+          "required": false,
+          "type": "array"
+        },
+        "target_verb": {
+          "enum": [
+            "DELETE",
+            "GET",
+            "PATCH",
+            "POST"
+          ],
+          "required": false,
+          "type": "string"
+        },
+        "target_verbs": {
+          "items": {
+            "enum": [
+              "DELETE",
+              "GET",
+              "PATCH",
+              "POST"
+            ],
+            "type": "string"
+          },
+          "required": false,
+          "type": "array"
+        }
+      }
+    },
+    "property_unique": {
+      "enforcement_points": [
+        "step_execution"
+      ],
+      "params": {
+        "kind": {
+          "enum": [
+            "step.credential",
+            "step.exec",
+            "step.gate",
+            "step.message",
+            "step.model",
+            "step.resource",
+            "step.self",
+            "step.unknown",
+            "task.end",
+            "task.error",
+            "task.idle",
+            "task.start"
+          ],
+          "required": true,
+          "type": "string"
+        },
+        "property_path": {
+          "path": "property",
+          "required": true,
+          "type": "string"
+        }
+      }
+    },
+    "sequence_forbidden": {
+      "enforcement_points": [
+        "step_execution"
+      ],
+      "params": {
+        "forbidden_sequence": {
+          "items": {
+            "enum": [
+              "step.credential",
+              "step.exec",
+              "step.gate",
+              "step.message",
+              "step.model",
+              "step.resource",
+              "step.self",
+              "step.unknown",
+              "task.end",
+              "task.error",
+              "task.idle",
+              "task.start"
+            ],
+            "type": "string"
+          },
+          "required": true,
+          "type": "array"
+        }
+      }
+    },
+    "step_directly_preceded_by": {
+      "enforcement_points": [
+        "step_execution"
+      ],
+      "params": {
+        "required_kind": {
+          "enum": [
+            "step.credential",
+            "step.exec",
+            "step.gate",
+            "step.message",
+            "step.model",
+            "step.resource",
+            "step.self",
+            "step.unknown",
+            "task.end",
+            "task.error",
+            "task.idle",
+            "task.start"
+          ],
+          "required": true,
+          "type": "string"
+        },
+        "target_kinds": {
+          "items": {
+            "enum": [
+              "step.credential",
+              "step.exec",
+              "step.gate",
+              "step.message",
+              "step.model",
+              "step.resource",
+              "step.self",
+              "step.unknown",
+              "task.end",
+              "task.error",
+              "task.idle",
+              "task.start"
+            ],
+            "type": "string"
+          },
+          "required": false,
+          "type": "array"
+        },
+        "target_property_filter": {
+          "path": "property",
+          "required": false,
+          "type": "object"
+        },
+        "target_verb": {
+          "enum": [
+            "DELETE",
+            "GET",
+            "PATCH",
+            "POST"
+          ],
+          "required": false,
+          "type": "string"
+        }
+      }
+    },
+    "step_forbidden_for_classification": {
+      "enforcement_points": [
+        "step_execution"
+      ],
+      "params": {
+        "agent_risk_classifications": {
+          "items": {
+            "enum": [
+              "high",
+              "limited",
+              "minimal",
+              "unacceptable",
+              "unclassified"
+            ],
+            "type": "string"
+          },
+          "required": true,
+          "type": "array"
+        },
+        "forbidden_kind": {
+          "enum": [
+            "step.credential",
+            "step.exec",
+            "step.gate",
+            "step.message",
+            "step.model",
+            "step.resource",
+            "step.self",
+            "step.unknown",
+            "task.end",
+            "task.error",
+            "task.idle",
+            "task.start"
+          ],
+          "required": true,
+          "type": "string"
+        },
+        "forbidden_verb": {
+          "enum": [
+            "DELETE",
+            "GET",
+            "PATCH",
+            "POST"
+          ],
+          "required": false,
+          "type": "string"
+        },
+        "target_property_filter": {
+          "path": "property",
+          "required": false,
+          "type": "object"
+        }
+      }
+    },
+    "step_name_in_allowlist": {
+      "enforcement_points": [
+        "step_execution"
+      ],
+      "params": {
+        "agent_field": {
+          "path": "agent",
+          "required": true,
+          "type": "string"
+        },
+        "target_kinds": {
+          "items": {
+            "enum": [
+              "step.credential",
+              "step.exec",
+              "step.gate",
+              "step.message",
+              "step.model",
+              "step.resource",
+              "step.self",
+              "step.unknown",
+              "task.end",
+              "task.error",
+              "task.idle",
+              "task.start"
+            ],
+            "type": "string"
+          },
+          "required": false,
+          "type": "array"
+        }
+      }
+    },
+    "step_not_after": {
+      "enforcement_points": [
+        "step_execution"
+      ],
+      "params": {
+        "forbidden_predecessor_kinds": {
+          "items": {
+            "enum": [
+              "step.credential",
+              "step.exec",
+              "step.gate",
+              "step.message",
+              "step.model",
+              "step.resource",
+              "step.self",
+              "step.unknown",
+              "task.end",
+              "task.error",
+              "task.idle",
+              "task.start"
+            ],
+            "type": "string"
+          },
+          "required": true,
+          "type": "array"
+        },
+        "target_kinds": {
+          "items": {
+            "enum": [
+              "step.credential",
+              "step.exec",
+              "step.gate",
+              "step.message",
+              "step.model",
+              "step.resource",
+              "step.self",
+              "step.unknown",
+              "task.end",
+              "task.error",
+              "task.idle",
+              "task.start"
+            ],
+            "type": "string"
+          },
+          "required": true,
+          "type": "array"
+        },
+        "target_verb": {
+          "enum": [
+            "DELETE",
+            "GET",
+            "PATCH",
+            "POST"
+          ],
+          "required": false,
+          "type": "string"
+        }
+      }
+    },
+    "step_preceded_by_without_intervening": {
+      "enforcement_points": [
+        "step_execution"
+      ],
+      "params": {
+        "forbidden_intervening": {
+          "items": {
+            "enum": [
+              "step.credential",
+              "step.exec",
+              "step.gate",
+              "step.message",
+              "step.model",
+              "step.resource",
+              "step.self",
+              "step.unknown",
+              "task.end",
+              "task.error",
+              "task.idle",
+              "task.start"
+            ],
+            "type": "string"
+          },
+          "required": true,
+          "type": "array"
+        },
+        "required_kind": {
+          "enum": [
+            "step.credential",
+            "step.exec",
+            "step.gate",
+            "step.message",
+            "step.model",
+            "step.resource",
+            "step.self",
+            "step.unknown",
+            "task.end",
+            "task.error",
+            "task.idle",
+            "task.start"
+          ],
+          "required": true,
+          "type": "string"
+        },
+        "target_kinds": {
+          "items": {
+            "enum": [
+              "step.credential",
+              "step.exec",
+              "step.gate",
+              "step.message",
+              "step.model",
+              "step.resource",
+              "step.self",
+              "step.unknown",
+              "task.end",
+              "task.error",
+              "task.idle",
+              "task.start"
+            ],
+            "type": "string"
+          },
+          "required": true,
+          "type": "array"
+        },
+        "target_property_filter": {
+          "path": "property",
+          "required": false,
+          "type": "object"
+        },
+        "target_verb": {
+          "enum": [
+            "DELETE",
+            "GET",
+            "PATCH",
+            "POST"
+          ],
+          "required": false,
+          "type": "string"
+        }
+      }
+    },
+    "step_requires_dedicated_predecessor": {
+      "enforcement_points": [
+        "step_execution"
+      ],
+      "params": {
+        "required_kind": {
+          "enum": [
+            "step.credential",
+            "step.exec",
+            "step.gate",
+            "step.message",
+            "step.model",
+            "step.resource",
+            "step.self",
+            "step.unknown",
+            "task.end",
+            "task.error",
+            "task.idle",
+            "task.start"
+          ],
+          "required": true,
+          "type": "string"
+        },
+        "target_kinds": {
+          "items": {
+            "enum": [
+              "step.credential",
+              "step.exec",
+              "step.gate",
+              "step.message",
+              "step.model",
+              "step.resource",
+              "step.self",
+              "step.unknown",
+              "task.end",
+              "task.error",
+              "task.idle",
+              "task.start"
+            ],
+            "type": "string"
+          },
+          "required": true,
+          "type": "array"
+        },
+        "target_property_filter": {
+          "path": "property",
+          "required": false,
+          "type": "object"
+        },
+        "target_verb": {
+          "enum": [
+            "DELETE",
+            "GET",
+            "PATCH",
+            "POST"
+          ],
+          "required": false,
+          "type": "string"
+        }
+      }
+    },
+    "step_requires_gate": {
+      "enforcement_points": [
+        "step_execution"
+      ],
+      "params": {
+        "bind": {
+          "enum": [
+            "action"
+          ],
+          "required": false,
+          "type": "string"
+        },
+        "gate_decision": {
+          "default": "pass",
+          "enum": [
+            "deny",
+            "pass"
+          ],
+          "required": false,
+          "type": "string"
+        },
+        "gate_kind": {
+          "enum": [
+            "guardrail",
+            "human"
+          ],
+          "required": false,
+          "type": "string"
+        },
+        "max_steps_since_gate": {
+          "minimum": 1,
+          "required": false,
+          "type": "integer"
+        },
+        "target_kinds": {
+          "items": {
+            "enum": [
+              "step.credential",
+              "step.exec",
+              "step.gate",
+              "step.message",
+              "step.model",
+              "step.resource",
+              "step.self",
+              "step.unknown",
+              "task.end",
+              "task.error",
+              "task.idle",
+              "task.start"
+            ],
+            "type": "string"
+          },
+          "required": true,
+          "type": "array"
+        },
+        "target_verb": {
+          "enum": [
+            "DELETE",
+            "GET",
+            "PATCH",
+            "POST"
+          ],
+          "required": false,
+          "type": "string"
+        }
+      }
+    },
+    "step_requires_predecessor": {
+      "enforcement_points": [
+        "step_execution"
+      ],
+      "params": {
+        "required_kind": {
+          "enum": [
+            "step.credential",
+            "step.exec",
+            "step.gate",
+            "step.message",
+            "step.model",
+            "step.resource",
+            "step.self",
+            "step.unknown",
+            "task.end",
+            "task.error",
+            "task.idle",
+            "task.start"
+          ],
+          "required": true,
+          "type": "string"
+        },
+        "target_kinds": {
+          "items": {
+            "enum": [
+              "step.credential",
+              "step.exec",
+              "step.gate",
+              "step.message",
+              "step.model",
+              "step.resource",
+              "step.self",
+              "step.unknown",
+              "task.end",
+              "task.error",
+              "task.idle",
+              "task.start"
+            ],
+            "type": "string"
+          },
+          "required": true,
+          "type": "array"
+        },
+        "target_property_filter": {
+          "path": "property",
+          "required": false,
+          "type": "object"
+        },
+        "target_verb": {
+          "enum": [
+            "DELETE",
+            "GET",
+            "PATCH",
+            "POST"
+          ],
+          "required": false,
+          "type": "string"
+        }
+      }
+    },
+    "tainted_path_block": {
+      "enforcement_points": [
+        "step_execution"
+      ],
+      "params": {
+        "taint_kind": {
+          "enum": [
+            "step.credential",
+            "step.exec",
+            "step.gate",
+            "step.message",
+            "step.model",
+            "step.resource",
+            "step.self",
+            "step.unknown",
+            "task.end",
+            "task.error",
+            "task.idle",
+            "task.start"
+          ],
+          "required": true,
+          "type": "string"
+        },
+        "taint_output_filter": {
+          "path": "output",
+          "required": false,
+          "type": "object"
+        },
+        "taint_property_filter": {
+          "path": "property",
+          "required": false,
+          "type": "object"
+        },
+        "taint_verb": {
+          "enum": [
+            "DELETE",
+            "GET",
+            "PATCH",
+            "POST"
+          ],
+          "required": false,
+          "type": "string"
+        },
+        "target_kinds": {
+          "items": {
+            "enum": [
+              "step.credential",
+              "step.exec",
+              "step.gate",
+              "step.message",
+              "step.model",
+              "step.resource",
+              "step.self",
+              "step.unknown",
+              "task.end",
+              "task.error",
+              "task.idle",
+              "task.start"
+            ],
+            "type": "string"
+          },
+          "required": true,
+          "type": "array"
+        },
+        "target_verb": {
+          "enum": [
+            "DELETE",
+            "GET",
+            "PATCH",
+            "POST"
+          ],
+          "required": false,
+          "type": "string"
+        }
+      }
+    },
+    "usage_budget": {
+      "enforcement_points": [
+        "step_execution"
+      ],
+      "params": {
+        "budget": {
+          "minimum": 0,
+          "required": true,
+          "type": "number"
+        },
+        "kind": {
+          "enum": [
+            "step.credential",
+            "step.exec",
+            "step.gate",
+            "step.message",
+            "step.model",
+            "step.resource",
+            "step.self",
+            "step.unknown",
+            "task.end",
+            "task.error",
+            "task.idle",
+            "task.start"
+          ],
+          "required": true,
+          "type": "string"
+        },
+        "property_path": {
+          "path": "property",
+          "required": true,
+          "type": "string"
+        }
+      }
+    },
+    "working_hours_only": {
+      "enforcement_points": [
+        "step_execution"
+      ],
+      "params": {
+        "end_hour": {
+          "maximum": 24,
+          "minimum": 0,
+          "required": true,
+          "type": "integer"
+        },
+        "start_hour": {
+          "maximum": 23,
+          "minimum": 0,
+          "required": true,
+          "type": "integer"
+        },
+        "timezone": {
+          "default": "UTC",
+          "required": false,
+          "type": "string"
+        }
+      }
+    }
+  }
+}

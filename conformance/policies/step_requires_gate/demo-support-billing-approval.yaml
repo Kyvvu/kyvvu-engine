@@ -1,0 +1,213 @@
+description: 'Demo support-billing: draft cannot be sent before human approval; same draft allowed after
+  approval.'
+aag_version: 0.7.0
+engine: '>=1.1,<3'
+policy:
+  name: HIGH risk - Mutating resource operations require human approval
+  description: 'EU AI Act Article 14(4)(c) requires oversight measures including the
+
+    ability to interrupt the AI system. Write operations (POST) that modify
+
+    external state require an earlier completed step.gate with
+
+    properties.kind human and output.decision pass.
+
+
+    Applies to: HIGH risk agents only.
+
+    '
+  rule_type: step_requires_gate
+  params:
+    target_kinds:
+    - step.resource
+    - step.message
+    target_verb: POST
+    gate_kind: human
+  severity: critical
+  enforcement_point: step_execution
+  risk_classification: high
+context:
+  risk_classification: high
+action_sequence:
+- action:
+    agent_id: agent
+    task_id: task
+    aag_version: 0.7.0
+    timestamp: '2026-01-01T10:00:00Z'
+    kind: task.start
+    step_name: fetch_ticket
+    properties:
+      agent:
+        risk_classification: high
+        environment: production
+        version: 1.0.0
+        framework: openai-sdk
+    action_id: action-1
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:01Z'
+    kind: step.model
+    step_name: classify_ticket
+    input:
+      ticket:
+        ticket_id: TICKET-1002
+        customer_email: sarah.smith@example.com
+        subject: Charged twice for my subscription
+        message: I noticed on my credit card statement that I was charged $29.99 twice this month for
+          my subscription. My account should only be $29.99/month. Can you please refund the duplicate
+          charge?
+        priority: medium
+    output:
+      status: success
+      result: billing
+    properties:
+      provider: openai
+      model_params:
+        max_tokens: 10
+        temperature: 0.3
+      model: gpt-4o-mini
+    action_id: action-2
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:02Z'
+    kind: step.resource
+    verb: GET
+    step_name: lookup_account
+    input:
+      customer_email: sarah.smith@example.com
+    output:
+      status: success
+      result:
+        account_id: ACC-SARAH.SMITH
+        subscription_tier: Premium
+        last_charge: $29.99
+        last_charge_date: '2025-12-01'
+    properties:
+      target:
+        action: lookup_account
+        provider: billing_system
+        resource_type: unknown
+    action_id: action-3
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:03Z'
+    kind: step.model
+    step_name: generate_response
+    input:
+      ticket:
+        ticket_id: TICKET-1002
+        customer_email: sarah.smith@example.com
+        subject: Charged twice for my subscription
+        message: I noticed on my credit card statement that I was charged $29.99 twice this month for
+          my subscription. My account should only be $29.99/month. Can you please refund the duplicate
+          charge?
+        priority: medium
+      category: billing
+      context:
+        account_data:
+          account_id: ACC-SARAH.SMITH
+          subscription_tier: Premium
+          last_charge: $29.99
+          last_charge_date: '2025-12-01'
+    output:
+      status: success
+      result: 'Hi Sarah,
+
+
+        I''m sorry about the duplicate charge, and thank you for flagging it.
+
+
+        I''ve reviewed your account (ACC-SARAH.SMITH, Premium plan). Your subscription is $29.99 per month,
+        and our records show the latest charge of $29.99 on 2025-12-01. I''ve requested a refund for the
+        duplicate $29.99 payment; it should appear on your statement within 5-10 business days, depending
+        on your bank.
+
+
+        Apologies again for the inconvenience. Let me know if there''s anything else I can help with.
+
+
+        Best regards,
+
+        Billing Support'
+    properties:
+      provider: openai
+      model_params:
+        max_tokens: 300
+        temperature: 0.7
+      model: gpt-4o-mini
+    action_id: action-4
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:01:00Z'
+    action_id: send-without-gate
+    kind: step.resource
+    verb: POST
+    step_name: send_response
+    input:
+      response_text: 'Hi Sarah,
+
+
+        I''m sorry about the duplicate charge, and thank you for flagging it.
+
+
+        I''ve reviewed your account (ACC-SARAH.SMITH, Premium plan). Your subscription is $29.99 per month,
+        and our records show the latest charge of $29.99 on 2025-12-01. I''ve requested a refund for the
+        duplicate $29.99 payment; it should appear on your statement within 5-10 business days, depending
+        on your bank.
+
+
+        Apologies again for the inconvenience. Let me know if there''s anything else I can help with.
+
+
+        Best regards,
+
+        Billing Support'
+  expect: block
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:02:00Z'
+    action_id: review
+    kind: step.gate
+    step_name: review_response
+    properties:
+      kind: human
+    output:
+      decision: pass
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:03:00Z'
+    action_id: send-approved
+    kind: step.resource
+    verb: POST
+    step_name: send_response
+    input:
+      response_text: 'Hi Sarah,
+
+
+        I''m sorry about the duplicate charge, and thank you for flagging it.
+
+
+        I''ve reviewed your account (ACC-SARAH.SMITH, Premium plan). Your subscription is $29.99 per month,
+        and our records show the latest charge of $29.99 on 2025-12-01. I''ve requested a refund for the
+        duplicate $29.99 payment; it should appear on your statement within 5-10 business days, depending
+        on your bank.
+
+
+        Apologies again for the inconvenience. Let me know if there''s anything else I can help with.
+
+
+        Best regards,
+
+        Billing Support'
+  expect: allow

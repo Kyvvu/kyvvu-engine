@@ -1,0 +1,48 @@
+description: 'property_unique: a repeated operation id is refused, a new one passes'
+aag_version: 0.7.0
+engine: '>=2.0,<3'
+policy:
+  name: decisions
+  enforcement_point: step_execution
+  rule_type: property_unique
+  params:
+    kind: step.unknown
+    property_path: budget.operation_id
+  severity: critical
+action_sequence:
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: budget.consume
+    kind: step.unknown
+    properties:
+      budget:
+        amount: 40
+        operation_id: L1
+    action_id: action-1
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: budget.consume
+    kind: step.unknown
+    properties:
+      budget:
+        amount: 40
+        operation_id: L1
+    action_id: action-2
+  expect: block
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: budget.consume
+    kind: step.unknown
+    properties:
+      budget:
+        amount: 40
+        operation_id: L2
+    action_id: action-3
+  expect: allow

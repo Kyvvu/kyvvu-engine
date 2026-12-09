@@ -1,0 +1,74 @@
+description: 'execution_max_steps: matching and non-matching actions'
+aag_version: 0.7.0
+engine: '>=1.1,<3'
+policy:
+  name: scenario-10-seven-step-budget
+  enforcement_point: step_execution
+  rule_type: execution_max_steps
+  params:
+    kind: step.model
+    max_steps: 5
+  severity: critical
+action_sequence:
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: task_start
+    kind: task.start
+    action_id: action-1
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_model
+    kind: step.model
+    action_id: action-2
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_resource
+    kind: step.resource
+    verb: GET
+    action_id: action-3
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_model
+    kind: step.model
+    action_id: action-4
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_gate
+    kind: step.gate
+    properties:
+      kind: human
+    output:
+      decision: pass
+    action_id: action-5
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_resource
+    kind: step.resource
+    verb: POST
+    action_id: action-6
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_model
+    kind: step.model
+    action_id: action-7
+  expect: allow

@@ -1,0 +1,153 @@
+description: 'Demo math: fixed input and first answer from kyvvu-demos/fixtures/answers.yaml; recorded
+  local tool order, normalized IDs, timestamps and timings.'
+aag_version: 0.7.0
+engine: '>=1.1,<3'
+policy:
+  name: Max LLM calls per task
+  description: 'Guard-rail limiting the total number of step.model (LLM inference)
+
+    calls within a single task execution. Set to 10 for demo purposes.
+
+    Demonstrates the step_execution enforcement point.
+
+    '
+  rule_type: execution_max_steps
+  params:
+    kind: step.model
+    max_steps: 10
+  severity: critical
+  enforcement_point: step_execution
+action_sequence:
+- action:
+    agent_id: agent
+    task_id: task
+    aag_version: 0.7.0
+    timestamp: '2026-01-01T10:00:00Z'
+    kind: task.start
+    step_name: chain
+    properties:
+      agent:
+        risk_classification: limited
+        environment: development
+        framework: langchain
+    action_id: action-1
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:01Z'
+    kind: step.message
+    verb: GET
+    step_name: user_input
+    input:
+      inputs:
+        input: What is 25 * 17 + 143?
+    output:
+      status: success
+    properties: {}
+    action_id: action-2
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:02Z'
+    kind: step.model
+    step_name: gpt-4o-mini
+    input:
+      prompts:
+      - 'content="Answer the following questions as best you can. You have access to the following tools:\n\nCalculator(expression:
+        str) -> str - Useful for mathematical calculations. Input should be a valid mathematical expression
+        like ''2+2'' or ''5*7-3''. Supports basic arithmetic (+, -, *, /, **) and functions like sqrt,
+        sin, cos.\n\nUse the following format:\n\nQuestion: the input question you must answer\nThought:
+        you should always think about what to do\nAction: the action to take, should be one of [Calculator]\nAction
+        Input: the input to the action\nObservation: the result of the action\n... (this Thought/Action/Action
+        Input/Observation can repeat N times)\nThought: I now know the final answer\nFinal Answer: the
+        final answer to the original input question\n\nBegin!\n\nQuestion: What is 25 * 17 + 143?\nThought:"
+        additional_kwargs={} response_metadata={}'
+    output:
+      status: success
+      result: 'Thought: I should calculate the expression precisely.
+
+        Action: Calculator
+
+        Action Input: 25 * 17 + 143'
+    properties:
+      model: gpt-4o-mini
+      model_params:
+        temperature: 0.0
+      provider: openai
+    action_id: action-3
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:03Z'
+    kind: step.resource
+    verb: GET
+    step_name: Calculator
+    input:
+      input: 25 * 17 + 143
+    output:
+      status: success
+      result: '568'
+    properties:
+      target:
+        resource_type: tool
+    action_id: action-4
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:04Z'
+    kind: step.model
+    step_name: gpt-4o-mini
+    input:
+      prompts:
+      - 'content="Answer the following questions as best you can. You have access to the following tools:\n\nCalculator(expression:
+        str) -> str - Useful for mathematical calculations. Input should be a valid mathematical expression
+        like ''2+2'' or ''5*7-3''. Supports basic arithmetic (+, -, *, /, **) and functions like sqrt,
+        sin, cos.\n\nUse the following format:\n\nQuestion: the input question you must answer\nThought:
+        you should always think about what to do\nAction: the action to take, should be one of [Calculator]\nAction
+        Input: the input to the action\nObservation: the result of the action\n... (this Thought/Action/Action
+        Input/Observation can repeat N times)\nThought: I now know the final answer\nFinal Answer: the
+        final answer to the original input question\n\nBegin!\n\nQuestion: What is 25 * 17 + 143?\nThought:Thought:
+        I should calculate the expression precisely.\nAction: Calculator\nAction Input: 25 * 17 + 143\nObservation:
+        568\nThought: " additional_kwargs={} response_metadata={}'
+    output:
+      status: success
+      result: 'Thought: The Calculator returned 568.
+
+        Final Answer: 25 × 17 = 425, and 425 + 143 = 568. The answer is 568.
+
+        '
+    properties:
+      model: gpt-4o-mini
+      model_params:
+        temperature: 0.0
+      provider: openai
+    action_id: action-5
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:05Z'
+    kind: step.message
+    verb: POST
+    step_name: agent_response
+    input:
+      outputs:
+        output: 25 × 17 = 425, and 425 + 143 = 568. The answer is 568.
+    output:
+      status: success
+    properties: {}
+    action_id: action-6
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:06Z'
+    kind: task.end
+    step_name: chain
+    properties: {}
+    action_id: action-7
+  expect: allow

@@ -1,0 +1,217 @@
+description: 'Demo crewai-research: fixed input and first answer from kyvvu-demos/fixtures/answers.yaml;
+  recorded local tool order, normalized IDs, timestamps and timings.'
+aag_version: 0.7.0
+engine: '>=1.1,<3'
+policy:
+  name: Max LLM calls per task
+  description: 'Guard-rail limiting the total number of step.model (LLM inference)
+
+    calls within a single task execution. Set to 10 for demo purposes.
+
+    Demonstrates the step_execution enforcement point.
+
+    '
+  rule_type: execution_max_steps
+  params:
+    kind: step.model
+    max_steps: 10
+  severity: critical
+  enforcement_point: step_execution
+action_sequence:
+- action:
+    agent_id: agent
+    task_id: task
+    aag_version: 0.7.0
+    timestamp: '2026-01-01T10:00:00Z'
+    kind: task.start
+    step_name: crew
+    properties:
+      agent:
+        risk_classification: limited
+        environment: development
+        framework: crewai
+    action_id: action-1
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:01Z'
+    kind: step.message
+    verb: GET
+    step_name: user_input
+    input:
+      inputs:
+        topic: What is the EU AI Act?
+    output:
+      status: received
+    properties: {}
+    action_id: action-2
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:02Z'
+    kind: step.resource
+    verb: GET
+    step_name: search_web
+    input:
+      tool_args:
+        query: EU AI Act
+    output:
+      status: success
+      result: '{"results": [{"title": "Result about EU AI Act", "snippet": "Key finding: EU AI Act is
+        well-documented in recent literature."}, {"title": "More on EU AI Act", "snippet": "Recent regulatory
+        developments regarding EU AI Act."}]}'
+    properties:
+      target:
+        resource_type: tool
+      crewai:
+        agent_role: Researcher
+        task_description: 'Research the following topic thoroughly: What is the EU AI Act?
+
+
+          Use the search_web tool to find information, then compile your key findings.'
+    action_id: action-3
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:03Z'
+    kind: step.model
+    step_name: gpt-4o-mini
+    input:
+      messages: '[{''role'': ''system'', ''content'': ''You are Researcher. You are an expert researcher
+        who finds and synthesizes information from multiple sources. Always use the search_web tool to
+        gather information before answering.\nYour personal goal is: Find accurate and authoritative information
+        on the given topic'', ''cache_breakpoint'': True}, {''role'': ''user'', ''content'': ''\nCurrent
+        Task: Research the following topic thoroughly: What is the EU AI Act?\n\nUse the search_web tool
+        to find information, then compile your key findings.\n\nThis is the expected criteria for your
+        final answer: A list of key findings with supporting evidence\nyou MUST return the actual complete
+        content as the final answer, not a summary.'', ''cache_breakpoint'': True}, {''role'': ''assistant'',
+        ''content'': None, ''tool_calls'': [{''id'': ''call_crewai_search_web'', ''type'': ''function'',
+        ''function'': {''name'': ''search_web'', ''arguments'': ''{"query": "EU AI Act"}''}}]}, {''role'':
+        ''tool'', ''tool_call_id'': ''call_crewai_search_web'', ''name'': ''search_web'', ''content'':
+        ''{"results": [{"title": "Result about EU AI Act", "snippet": "Key finding: EU AI Act is well-documented
+        in recent literature."}, {"title": "More on EU AI Act", "snippet": "Recent regulatory developments
+        regarding EU AI Act."}]}''}]'
+    output:
+      status: success
+      result: 'Thought: The search_web result provides the research findings.
+
+        Final Answer: The EU AI Act is the European Union''s risk-based AI regulation, in force since
+        August 2024. High-risk systems have strict requirements and the rules phase in through 2027.
+
+        '
+    properties:
+      model: gpt-4o-mini
+      crewai:
+        agent_role: Researcher
+        task_description: 'Research the following topic thoroughly: What is the EU AI Act?
+
+
+          Use the search_web tool to find information, then compile your key findings.'
+    action_id: action-4
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:04Z'
+    kind: step.model
+    step_name: gpt-4o-mini
+    input:
+      messages: '[{''role'': ''system'', ''content'': ''You are Writer. You are a skilled technical writer
+        who distills complex information into readable, actionable summaries.\nYour personal goal is:
+        Compose a clear, well-structured summary from research findings'', ''cache_breakpoint'': True},
+        {''role'': ''user'', ''content'': "\nCurrent Task: Write a comprehensive, structured summary based
+        on the research findings from the previous task. Include numbered key points.\n\nThis is the expected
+        criteria for your final answer: A well-organized summary with numbered key points\nyou MUST return
+        the actual complete content as the final answer, not a summary.\n\nThis is the context you''re
+        working with:\nThought: The search_web result provides the research findings.\nFinal Answer: The
+        EU AI Act is the European Union''s risk-based AI regulation, in force since August 2024. High-risk
+        systems have strict requirements and the rules phase in through 2027.\n\n\nProvide your complete
+        response:", ''cache_breakpoint'': True}]'
+    output:
+      status: success
+      result: 'Thought: I can now write the final summary from the research findings.
+
+        Final Answer: The EU AI Act is the European Union''s regulation governing artificial intelligence,
+        in force since August 2024. It classifies AI systems by risk: some practices are prohibited outright,
+        high-risk systems (in areas like employment, education, credit and critical infrastructure) must
+        satisfy strict requirements on risk management, documentation, logging, human oversight and robustness,
+        and limited-risk systems such as chatbots must disclose that users are interacting with AI. General-purpose
+        AI models have their own transparency and safety duties. The obligations apply in stages through
+        2027, with penalties of up to €35 million or 7% of worldwide turnover.
+
+        '
+    properties:
+      model: gpt-4o-mini
+      crewai:
+        agent_role: Writer
+        task_description: Write a comprehensive, structured summary based on the research findings from
+          the previous task. Include numbered key points.
+    action_id: action-5
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:05Z'
+    kind: step.model
+    step_name: gpt-4o-mini
+    input:
+      messages: '[{''role'': ''system'', ''content'': ''You are Researcher. You are an expert researcher
+        who finds and synthesizes information from multiple sources. Always use the search_web tool to
+        gather information before answering.\nYour personal goal is: Find accurate and authoritative information
+        on the given topic'', ''cache_breakpoint'': True}, {''role'': ''user'', ''content'': ''\nCurrent
+        Task: Research the following topic thoroughly: What is the EU AI Act?\n\nUse the search_web tool
+        to find information, then compile your key findings.\n\nThis is the expected criteria for your
+        final answer: A list of key findings with supporting evidence\nyou MUST return the actual complete
+        content as the final answer, not a summary.'', ''cache_breakpoint'': True}]'
+    output:
+      status: failed
+      error: call did not complete before crew finished
+    properties:
+      model: gpt-4o-mini
+      crewai:
+        agent_role: Researcher
+        task_description: 'Research the following topic thoroughly: What is the EU AI Act?
+
+
+          Use the search_web tool to find information, then compile your key findings.'
+    action_id: action-6
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:06Z'
+    kind: step.message
+    verb: POST
+    step_name: crew_output
+    input:
+      outputs: 'The EU AI Act is the European Union''s regulation governing artificial intelligence, in
+        force since August 2024. It classifies AI systems by risk: some practices are prohibited outright,
+        high-risk systems (in areas like employment, education, credit and critical infrastructure) must
+        satisfy strict requirements on risk management, documentation, logging, human oversight and robustness,
+        and limited-risk systems such as chatbots must disclose that users are interacting with AI. General-purpose
+        AI models have their own transparency and safety duties. The obligations apply in stages through
+        2027, with penalties of up to €35 million or 7% of worldwide turnover.'
+    output:
+      status: success
+      result: 'The EU AI Act is the European Union''s regulation governing artificial intelligence, in
+        force since August 2024. It classifies AI systems by risk: some practices are prohibited outright,
+        high-risk systems (in areas like employment, education, credit and critical infrastructure) must
+        satisfy strict requirements on risk management, documentation, logging, human oversight and robustness,
+        and limited-risk systems such as chatbots must disclose that users are interacting with AI. General-purpose
+        AI models have their own transparency and safety duties. The obligations apply in stages through
+        2027, with penalties of up to €35 million or 7% of worldwide turnover.'
+    properties: {}
+    action_id: action-7
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:07Z'
+    kind: task.end
+    step_name: crew
+    properties: {}
+    action_id: action-8
+  expect: allow

@@ -1,0 +1,46 @@
+description: 'usage_budget: a call the policy refused never ran and does not count; budget 100, calls of 40 (allowed), 70 (refused), then 50 (allowed: 40 + 50 = 90)'
+aag_version: 0.7.0
+engine: '>=2.0,<3'
+policy:
+  name: refused-call-does-not-count
+  enforcement_point: step_execution
+  rule_type: usage_budget
+  params:
+    kind: step.model
+    property_path: usage.total_tokens
+    budget: 100
+  severity: critical
+action_sequence:
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_model
+    kind: step.model
+    properties:
+      usage:
+        total_tokens: 40
+    action_id: action-1
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_model
+    kind: step.model
+    properties:
+      usage:
+        total_tokens: 70
+    action_id: action-2
+  expect: block
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_model
+    kind: step.model
+    properties:
+      usage:
+        total_tokens: 50
+    action_id: action-3
+  expect: allow

@@ -1,0 +1,63 @@
+description: 'step_preceded_by_without_intervening: matching and non-matching actions'
+aag_version: 0.7.0
+engine: '>=1.1,<3'
+policy:
+  name: decisions
+  enforcement_point: step_execution
+  rule_type: step_preceded_by_without_intervening
+  params:
+    required_kind: step.gate
+    target_kinds:
+    - step.resource
+    target_verb: POST
+    forbidden_intervening:
+    - step.model
+  severity: critical
+action_sequence:
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_resource
+    kind: step.resource
+    verb: POST
+    action_id: action-1
+  expect: block
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_gate
+    kind: step.gate
+    properties:
+      kind: human
+    output:
+      decision: pass
+    action_id: action-2
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_resource
+    kind: step.resource
+    verb: POST
+    action_id: action-3
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_model
+    kind: step.model
+    action_id: action-4
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_resource
+    kind: step.resource
+    verb: POST
+    action_id: action-5
+  expect: block

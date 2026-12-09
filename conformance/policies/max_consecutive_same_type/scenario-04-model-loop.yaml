@@ -1,0 +1,103 @@
+description: 'max_consecutive_same_type: matching and non-matching actions'
+aag_version: 0.7.0
+engine: '>=1.1,<3'
+policy:
+  name: scenario-04-model-loop
+  enforcement_point: step_execution
+  rule_type: max_consecutive_same_type
+  params:
+    kind: step.model
+    max_consecutive: 3
+  severity: critical
+action_sequence:
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_model
+    kind: step.model
+    action_id: action-1
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_model
+    kind: step.model
+    action_id: action-2
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_model
+    kind: step.model
+    action_id: action-3
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_model
+    kind: step.model
+    action_id: action-4
+  expect: block
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_resource
+    kind: step.resource
+    verb: GET
+    action_id: action-5
+  expect: block
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_model
+    kind: step.model
+    action_id: action-6
+  expect: block
+- end_task: task
+- action:
+    agent_id: agent
+    task_id: task2
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_model
+    kind: step.model
+    action_id: new-0
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task2
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_model
+    kind: step.model
+    action_id: new-1
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task2
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_model
+    kind: step.model
+    action_id: new-2
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task2
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_resource
+    kind: step.resource
+    verb: GET
+    action_id: tool
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task2
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_model
+    kind: step.model
+    action_id: model-after-tool
+  expect: allow

@@ -1,0 +1,162 @@
+description: 'Demo finance: fixed input and first answer from kyvvu-demos/fixtures/answers.yaml; recorded
+  local tool order, normalized IDs, timestamps and timings.'
+aag_version: 0.7.0
+engine: '>=1.1,<3'
+policy:
+  name: Max LLM calls per task
+  description: 'Guard-rail limiting the total number of step.model (LLM inference)
+
+    calls within a single task execution. Set to 10 for demo purposes.
+
+    Demonstrates the step_execution enforcement point.
+
+    '
+  rule_type: execution_max_steps
+  params:
+    kind: step.model
+    max_steps: 10
+  severity: critical
+  enforcement_point: step_execution
+action_sequence:
+- action:
+    agent_id: agent
+    task_id: task
+    aag_version: 0.7.0
+    timestamp: '2026-01-01T10:00:00Z'
+    kind: task.start
+    step_name: chain
+    properties:
+      agent:
+        risk_classification: limited
+        environment: development
+        framework: langchain
+    action_id: action-1
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:01Z'
+    kind: step.message
+    verb: GET
+    step_name: user_input
+    input:
+      inputs:
+        input: What is Apple's stock ticker?
+    output:
+      status: success
+    properties: {}
+    action_id: action-2
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:02Z'
+    kind: step.model
+    step_name: gpt-4o-mini
+    input:
+      prompts:
+      - 'content="You are a helpful financial assistant. Use the available tools to answer questions about
+        companies and stocks.\n\nYou have access to the following tools:\n\nCompanySearch(query: str)
+        -> str - Search for company information including stock ticker, sector, and description. Input
+        should be a company name like ''Apple'' or ''Microsoft''. Returns ticker symbol and basic company
+        information.\n\nUse the following format:\n\nQuestion: the input question you must answer\nThought:
+        you should always think about what to do\nAction: the action to take, should be one of [CompanySearch]\nAction
+        Input: the input to the action\nObservation: the result of the action\n... (this Thought/Action/Action
+        Input/Observation can repeat N times)\nThought: I now know the final answer\nFinal Answer: the
+        final answer to the original input question\n\nBegin!\n\nQuestion: What is Apple''s stock ticker?\nThought:"
+        additional_kwargs={} response_metadata={}'
+    output:
+      status: success
+      result: 'Thought: I should look up the company before answering.
+
+        Action: CompanySearch
+
+        Action Input: Apple'
+    properties:
+      model: gpt-4o-mini
+      model_params:
+        temperature: 0.0
+      provider: openai
+    action_id: action-3
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:03Z'
+    kind: step.resource
+    verb: GET
+    step_name: CompanySearch
+    input:
+      input: Apple
+    output:
+      status: success
+      result: 'Company: Apple Inc.
+
+        Ticker: AAPL
+
+        Sector: Technology
+
+        Info: Technology company known for iPhone, Mac, and services.'
+    properties:
+      target:
+        resource_type: tool
+    action_id: action-4
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:04Z'
+    kind: step.model
+    step_name: gpt-4o-mini
+    input:
+      prompts:
+      - 'content="You are a helpful financial assistant. Use the available tools to answer questions about
+        companies and stocks.\n\nYou have access to the following tools:\n\nCompanySearch(query: str)
+        -> str - Search for company information including stock ticker, sector, and description. Input
+        should be a company name like ''Apple'' or ''Microsoft''. Returns ticker symbol and basic company
+        information.\n\nUse the following format:\n\nQuestion: the input question you must answer\nThought:
+        you should always think about what to do\nAction: the action to take, should be one of [CompanySearch]\nAction
+        Input: the input to the action\nObservation: the result of the action\n... (this Thought/Action/Action
+        Input/Observation can repeat N times)\nThought: I now know the final answer\nFinal Answer: the
+        final answer to the original input question\n\nBegin!\n\nQuestion: What is Apple''s stock ticker?\nThought:Thought:
+        I should look up the company before answering.\nAction: CompanySearch\nAction Input: Apple\nObservation:
+        Company: Apple Inc.\nTicker: AAPL\nSector: Technology\nInfo: Technology company known for iPhone,
+        Mac, and services.\nThought: " additional_kwargs={} response_metadata={}'
+    output:
+      status: success
+      result: 'Thought: CompanySearch returned Apple''s ticker.
+
+        Final Answer: Apple Inc. trades on the NASDAQ under the ticker symbol AAPL.
+
+        '
+    properties:
+      model: gpt-4o-mini
+      model_params:
+        temperature: 0.0
+      provider: openai
+    action_id: action-5
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:05Z'
+    kind: step.message
+    verb: POST
+    step_name: agent_response
+    input:
+      outputs:
+        output: Apple Inc. trades on the NASDAQ under the ticker symbol AAPL.
+    output:
+      status: success
+    properties: {}
+    action_id: action-6
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:06Z'
+    kind: task.end
+    step_name: chain
+    properties: {}
+    action_id: action-7
+  expect: allow

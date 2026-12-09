@@ -1,0 +1,215 @@
+"""Minimal Kyvvu agent -- demonstrates task and step instrumentation.
+
+This agent uses mocked LLM and resource calls so it runs offline with
+no extra API keys. The point is to show Kyvvu's trace output -- every
+step you see in the terminal is a behavior the policy engine evaluates.
+
+Run:
+    python agent.py
+
+With no KV_API_KEY it needs no account: it governs itself offline against
+Kyvvu's decorator example manifest and saves its trace to .kyvvu/trace.jsonl. To connect it to the
+platform, set a key and run it again -- that is the only change:
+    kyvvu connect   # writes KV_API_KEY, KV_API_URL and KV_AGENT_KEY; a new .env also gets KV_ENVIRONMENT
+    python agent.py
+"""
+from __future__ import annotations
+
+import os
+import sys
+from dataclasses import replace
+
+from kyvvu import Kyvvu, KyvvuBlockedError, KyvvuConfigError, RiskClassification, ActionKind, Verb
+from kyvvu_engine import KyvvuSettings
+
+
+# Doctor reads these literal defaults without executing the agent.
+KYVVU_OFFLINE_DEFAULTS = {
+    "log_location": ".kyvvu/trace.jsonl",
+    "incident_location": ".kyvvu/trace.incidents.jsonl",
+}
+
+# The key decides the path: with one the agent registers on the platform,
+# which serves assigned manifests and stores the trace; without one it runs
+# offline against the same decorator example manifest, with no account.
+settings = KyvvuSettings(agent_key=os.environ.get("KV_AGENT_KEY", "${PROJECT_NAME}"))
+ONLINE = bool(settings.api_key)
+
+if ONLINE:
+    kv = Kyvvu(
+        settings=settings,
+        risk_classification=RiskClassification.MINIMAL,
+    )
+
+    # Name/purpose are stored on the platform only with store_metadata=True;
+    # otherwise the agent is shown by its key.
+    kv.register_agent(
+        name="Hello Kyvvu",
+        purpose=(
+            "Demonstration agent for getting started with Kyvvu "
+            "\u2014 shows Kyvvu's behavioral trace and policy "
+            "evaluation with mocked LLM and resource calls."
+        ),
+        declared_tools=["call_llm", "fetch_user_data", "send_reply", "run_script"],
+    )
+else:
+    # An offline run never reaches a deployment, so it is not labelled production.
+    if settings.environment == "production":
+        settings = replace(settings, environment="development")
+    if settings.log_location == "auto":
+        settings = replace(settings, log_location=KYVVU_OFFLINE_DEFAULTS["log_location"])
+    if settings.incident_location is None:
+        settings = replace(settings, incident_location=KYVVU_OFFLINE_DEFAULTS["incident_location"])
+    settings = replace(settings, declared_tools=["call_llm", "fetch_user_data", "send_reply", "run_script"])
+    kv = Kyvvu(
+        agent_id="${PROJECT_NAME}",
+        settings=settings,
+        risk_classification=RiskClassification.MINIMAL,
+    )
+    print(
+        "No KV_API_KEY set: running offline against Kyvvu's decorator example manifest\n"
+        "(16 policies, OWASP + EU AI Act). No account needed; trace: .kyvvu/trace.jsonl.\n"
+        "To connect this agent to the platform, run kyvvu connect in this directory\n"
+        "and run it again.\n"
+    )
+
+
+@kv.step(ActionKind.step_model)
+def call_llm(prompt: str) -> str:
+    """Mocked model call -- returns a canned response."""
+    return f"(mocked response to: {prompt!r})"
+
+
+@kv.step(ActionKind.step_resource, Verb.GET)
+def fetch_user_data(user_id: str) -> dict:
+    """Mocked external resource call."""
+    return {"user_id": user_id, "name": "Alice", "tier": "free"}
+
+
+@kv.step(ActionKind.step_message, Verb.POST)
+def send_reply(to: str, body: str) -> str:
+    """Mocked outbound message -- draws a policy warning, not a block.
+
+    The model's answer reaches a person here with no gate after the model
+    call, so two EU AI Act policies warn: "AI-generated content must be
+    marked before delivery" (Art. 50(2)) and "Chatbot disclosure gate
+    required before outbound messages" (Art. 50(1)). That is a compliance
+    finding: the step still runs, and the warning is recorded on the trace.
+    """
+    print(f"(would send to {to}: {body!r})")
+    return "sent"
+
+
+@kv.step(ActionKind.step_exec)
+def run_script(code: str) -> str:
+    """Mocked code execution -- intentionally blocked by OWASP policy.
+
+    The "Code execution requires a preceding gate" policy blocks step.exec
+    unless the task history already holds a step.gate whose
+    output["decision"] is "pass". *Anywhere* earlier in the task
+    counts -- check_step_requires_gate scans the whole history, and a bare
+    step.gate with no decision does not clear the block.
+
+    Immediate precedence belongs to a different bundled policy, "External
+    content taint: high-impact actions require a fresh gate", which uses the
+    step_directly_preceded_by rule. The distinction is the point of policies
+    on paths: "approved at some point in this task" and "approved after the
+    untrusted data arrived" are different guarantees.
+
+    This demonstrates Kyvvu's runtime enforcement of OWASP ASI05.
+    """
+    return f"(would execute: {code!r})"
+
+
+def handle_request(user_id: str, query: str) -> str:
+    user = fetch_user_data(user_id)
+    answer = call_llm(f"User {user['name']} asks: {query}")
+    # This draws a warning -- model output delivered with no gate after it:
+    send_reply("alice@example.com", answer)
+    # This will be blocked by the OWASP policy -- no gate precedes it:
+    run_script(f"save_response('{answer}')")
+    # Reached only when nothing blocked the step above. On a governed agent
+    # this line never runs, which is the whole point of the demo -- but the
+    # function still has to keep the promise its `-> str` annotation makes.
+    return answer
+
+
+def explain_block(exc: KyvvuBlockedError) -> None:
+    """Print what would clear this block, chosen by the rule that fired.
+
+    A gate clears a gate rule and nothing else: it does not put a step on
+    an allowlist or a host on a domain list. So the advice is picked per
+    violated policy, by its rule type, rather than printed once for all.
+    """
+    print(
+        "\nThe engine records the blocked step and leaves the task open.\n"
+        "This demo closes the task with task.error because it stops here.\n"
+        "An agent can instead resolve the block and retry within the open task."
+    )
+    violated = [p for p in exc.result.policies if p.violated]
+    rule_types = {p.rule_type for p in violated}
+    advised = False
+    if "step_requires_gate" in rule_types:
+        advised = True
+        print(
+            "Record the approval as a gate -- it only counts when it carries\n"
+            "a pass decision -- then retry in the same task:\n"
+            "  kv.add_step(ActionKind.step_gate, \"human_approval\",\n"
+            "              properties={\"kind\": \"human\"}, output={\"decision\": \"pass\"})"
+        )
+    if "step_name_in_allowlist" in rule_types:
+        advised = True
+        print(
+            f"'{exc.step_name}' is not in the declared_tools list passed to\n"
+            "kv.register_agent(). Add it there if the agent should use it."
+        )
+    if "domain_allowlist" in rule_types:
+        advised = True
+        print(
+            "The step's properties.target.host is not on the policy's\n"
+            "allowed_domains -- and a step that records no host at all is blocked\n"
+            "too. Call an approved host, or assign your own copy of the manifest\n"
+            "with your domains in it."
+        )
+    if any(p.name == "no_policies_available" for p in violated):
+        advised = True
+        print(
+            "No policies could be loaded, so every step is blocked (fail closed).\n"
+            "The KYVVU line printed above says why -- check KV_API_KEY first."
+        )
+    if not advised:
+        print(
+            "The policy's description says what it requires: find it in the\n"
+            "manifest that defines the policy, on the dashboard's Manifests page."
+        )
+
+
+if __name__ == "__main__":
+    try:
+        kv.start_task()
+        result = handle_request(user_id="user_123", query="What's the weather?")
+        print(f"\nResult: {result}")
+    except KyvvuBlockedError as exc:
+        print(f"\n\u26d4 Policy blocked this step: {exc}")
+        print(f"   Risk score: {exc.result.risk_score:.2f}")
+        print(f"   Action:     {exc.result.action.value}")
+        for p in exc.result.policies:
+            if p.violated:
+                print(f"   \u2022 {p.name} ({p.severity})")
+        explain_block(exc)
+        # This script gives up instead, so it closes the task itself.
+        try:
+            kv.error_task(error=exc)
+        except KyvvuConfigError:
+            pass  # Already closed, or the block was on task.start (never opened)
+        # Offline, like `kyvvu try`, the block is the verdict the run exists
+        # to show, so it exits 0. Online, the agent did not finish its task.
+        sys.exit(1 if ONLINE else 0)
+    except Exception as exc:
+        try:
+            kv.error_task(error=exc)
+        except KyvvuConfigError:
+            pass  # No task to close (start_task itself failed)
+        raise
+    else:
+        kv.end_task()

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Kyvvu project probe version 1",
+  "type": "object",
+  "required": ["probe_version", "interpreter", "distributions", "templates"],
+  "additionalProperties": false,
+  "properties": {
+    "probe_version": {"const": 1},
+    "interpreter": {"type": "string"},
+    "distributions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "version"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string"},
+          "version": {"type": "string"}
+        }
+      }
+    },
+    "templates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "distribution", "path"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string"},
+          "distribution": {"type": "string"},
+          "path": {"type": "string"}
+        }
+      }
+    }
+  }
+}

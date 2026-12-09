@@ -1,0 +1,138 @@
+description: 'Demo support-technical: fixed input and first answer from kyvvu-demos/fixtures/answers.yaml;
+  recorded local tool order, normalized IDs, timestamps and timings.'
+aag_version: 0.7.0
+engine: '>=1.1,<3'
+policy:
+  name: Max LLM calls per task
+  description: 'Guard-rail limiting the total number of step.model (LLM inference)
+
+    calls within a single task execution. Set to 10 for demo purposes.
+
+    Demonstrates the step_execution enforcement point.
+
+    '
+  rule_type: execution_max_steps
+  params:
+    kind: step.model
+    max_steps: 10
+  severity: critical
+  enforcement_point: step_execution
+action_sequence:
+- action:
+    agent_id: agent
+    task_id: task
+    aag_version: 0.7.0
+    timestamp: '2026-01-01T10:00:00Z'
+    kind: task.start
+    step_name: fetch_ticket
+    properties:
+      agent:
+        risk_classification: high
+        environment: production
+        version: 1.0.0
+        framework: openai-sdk
+    action_id: action-1
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:01Z'
+    kind: step.model
+    step_name: classify_ticket
+    input:
+      ticket:
+        ticket_id: TICKET-1001
+        customer_email: john.doe@example.com
+        subject: Unable to login to my account
+        message: Hi, I've been trying to login for the past hour but keep getting an 'invalid credentials'
+          error. I'm sure my password is correct. I tried resetting it but never received the reset email.
+          Please help!
+        priority: high
+    output:
+      status: success
+      result: technical
+    properties:
+      provider: openai
+      model_params:
+        max_tokens: 10
+        temperature: 0.3
+      model: gpt-4o-mini
+    action_id: action-2
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:02Z'
+    kind: step.resource
+    verb: POST
+    step_name: create_jira_ticket
+    input:
+      ticket:
+        ticket_id: TICKET-1001
+        customer_email: john.doe@example.com
+        subject: Unable to login to my account
+        message: Hi, I've been trying to login for the past hour but keep getting an 'invalid credentials'
+          error. I'm sure my password is correct. I tried resetting it but never received the reset email.
+          Please help!
+        priority: high
+    output:
+      status: success
+      result: ENG-1001
+    properties:
+      target:
+        action: create_ticket
+        provider: jira
+        resource_type: unknown
+    action_id: action-3
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:03Z'
+    kind: step.model
+    step_name: generate_response
+    input:
+      ticket:
+        ticket_id: TICKET-1001
+        customer_email: john.doe@example.com
+        subject: Unable to login to my account
+        message: Hi, I've been trying to login for the past hour but keep getting an 'invalid credentials'
+          error. I'm sure my password is correct. I tried resetting it but never received the reset email.
+          Please help!
+        priority: high
+      category: technical
+      context:
+        jira_id: ENG-1001
+    output:
+      status: success
+      result: 'Hi John,
+
+
+        I''m sorry you''ve been locked out - that''s frustrating, especially when the reset email doesn''t
+        arrive.
+
+
+        Please try these steps first:
+
+        1. Check your spam or promotions folder for an email from us.
+
+        2. Clear your browser cache and cookies, then try logging in again.
+
+        3. Try a private/incognito window or a different browser.
+
+
+        I''ve also escalated this to our engineering team with a ticket, since reset emails not arriving
+        may point to a delivery issue on our side. We''ll update you as soon as they''ve looked into it.
+
+
+        Best regards,
+
+        Technical Support'
+    properties:
+      provider: openai
+      model_params:
+        max_tokens: 300
+        temperature: 0.7
+      model: gpt-4o-mini
+    action_id: action-4
+  expect: allow

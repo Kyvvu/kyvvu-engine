@@ -1,0 +1,11 @@
+{
+  "repo": "https://github.com/Kyvvu/AAG",
+  "commit": "be0d286405f58d4d3972801ec0a4047fa3ae643c",
+  "version": "0.7.0",
+  "refresh_command": "python3 scripts/update-aag-fixtures.py --source ../AAG --commit be0d286405f58d4d3972801ec0a4047fa3ae643c",
+  "sha256": {
+    "action.schema.json": "9915eebdae20f14ef8ba387a3583765e1ec5dedb2f4e4f502dc474ec0aa2eb72",
+    "vocabulary.yaml": "66c3c97f9a2459dff36286b0f33da72a9cd980e25c0201bd1a24df7778bec5b7",
+    "otlp-mapping.md": "e15d34b1f31c4e10a35a93735ce91cb8581cc384f84e9b07ae5b0f243dd10740"
+  }
+}

@@ -1,0 +1,116 @@
+description: 'not: matching and non-matching actions'
+aag_version: 0.7.0
+engine: '>=1.1,<3'
+policy:
+  name: scenario-08-compound-data-approval
+  enforcement_point: step_execution
+  rule_type: not
+  params:
+    condition:
+      rule_type: all_of
+      params:
+        conditions:
+        - rule_type: current_is
+          params:
+            kind: step.message
+            verb: POST
+        - rule_type: history_contains
+          params:
+            kind: step.resource
+            count_attempts: true
+            property_filter:
+              target.table: customer-data
+        - rule_type: history_contains
+          params:
+            kind: step.resource
+            count_attempts: true
+            property_filter:
+              target.table: product-data
+        - rule_type: history_contains
+          params:
+            kind: step.model
+            count_attempts: true
+        - rule_type: not
+          params:
+            condition:
+              rule_type: history_contains
+              params:
+                kind: step.gate
+                count_attempts: false
+                property_filter:
+                  kind: human
+                output_filter:
+                  decision: pass
+  severity: critical
+action_sequence:
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_resource
+    kind: step.resource
+    verb: GET
+    properties:
+      target:
+        table: customer-data
+    action_id: action-1
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_resource
+    kind: step.resource
+    verb: GET
+    properties:
+      target:
+        table: product-data
+    action_id: action-2
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_model
+    kind: step.model
+    action_id: action-3
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_message
+    kind: step.message
+    verb: POST
+    action_id: action-4
+  expect: block
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_resource
+    kind: step.resource
+    verb: GET
+    action_id: action-5
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_gate
+    kind: step.gate
+    properties:
+      kind: human
+    output:
+      decision: pass
+    action_id: action-6
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_message
+    kind: step.message
+    verb: POST
+    action_id: action-7
+  expect: allow

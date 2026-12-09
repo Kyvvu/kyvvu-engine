@@ -1,0 +1,69 @@
+description: A passed gate approves only the named call, regardless of record identity
+aag_version: 0.7.0
+engine: '>=2.0,<3'
+policy:
+  name: bound-action
+  enforcement_point: step_execution
+  rule_type: step_requires_gate
+  params:
+    target_kinds:
+    - step.exec
+    gate_kind: human
+    bind: action
+  severity: critical
+action_sequence:
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    action_id: gate-X
+    step_name: approval
+    kind: step.gate
+    properties:
+      kind: human
+      approves: X
+    output:
+      decision: pass
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    action_id: record-X
+    step_name: execute
+    kind: step.exec
+    properties:
+      call_id: X
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    action_id: X
+    step_name: execute
+    kind: step.exec
+    properties:
+      call_id: Y
+  expect: block
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    action_id: unnamed
+    step_name: approval
+    kind: step.gate
+    properties:
+      kind: human
+    output:
+      decision: pass
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    action_id: Z
+    step_name: execute
+    kind: step.exec
+    properties:
+      call_id: Z
+  expect: block

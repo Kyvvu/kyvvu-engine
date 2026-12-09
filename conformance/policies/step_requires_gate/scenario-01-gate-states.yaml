@@ -1,0 +1,104 @@
+description: 'step_requires_gate: matching and non-matching actions'
+aag_version: 0.7.0
+engine: '>=1.1,<3'
+policy:
+  name: scenario-01-gate-states
+  enforcement_point: step_execution
+  rule_type: step_requires_gate
+  params:
+    target_kinds:
+    - step.message
+    target_verb: POST
+    gate_kind: human
+  severity: critical
+action_sequence:
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_message
+    kind: step.message
+    verb: POST
+    action_id: action-1
+  expect: block
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_gate
+    kind: step.gate
+    properties:
+      kind: human
+    output:
+      decision: deny
+    action_id: action-2
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_message
+    kind: step.message
+    verb: POST
+    action_id: action-3
+  expect: block
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_gate
+    kind: step.gate
+    properties:
+      kind: human
+    action_id: action-4
+  expect: allow
+  pending: true
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_message
+    kind: step.message
+    verb: POST
+    action_id: action-5
+  expect: block
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_gate
+    kind: step.gate
+    properties:
+      kind: human
+    output:
+      decision: pass
+    action_id: action-6
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_message
+    kind: step.message
+    verb: POST
+    action_id: action-7
+  expect: allow
+- action:
+    agent_id: agent
+    task_id: task
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_message
+    kind: step.message
+    verb: GET
+    action_id: action-8
+  expect: allow
+- end_task: task
+- action:
+    agent_id: agent
+    task_id: task2
+    timestamp: '2026-01-01T10:00:00Z'
+    step_name: step_message
+    kind: step.message
+    verb: POST
+    action_id: action-10
+  expect: block

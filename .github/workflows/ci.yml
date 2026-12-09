@@ -1,0 +1,16 @@
+name: Engine and CLI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          version: '0.12.5'
+      - run: uv sync --all-packages --all-extras
+      # Documentation/platform contracts run in the source repository.
+      - run: uv run --no-sync --directory kyvvu-engine pytest tests/test_engine.py tests/test_engine_contract.py tests/test_conformance_authoring.py -q
+      - run: uv run --no-sync --directory kyvvu-cli pytest tests/cli/test_main.py tests/cli/test_config.py tests/cli/test_manifests.py -q

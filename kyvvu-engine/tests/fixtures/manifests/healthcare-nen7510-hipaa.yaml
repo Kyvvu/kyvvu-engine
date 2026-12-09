@@ -1,0 +1,106 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Healthcare — NEN 7510 / HIPAA
+#
+# Policies for AI agents handling Protected Health Information (PHI).
+# Covers data residency restrictions, patient consent
+# gates, and code execution prohibitions for high-risk healthcare agents.
+#
+# Based on: NEN 7510 (Dutch healthcare information security),
+#           HIPAA Privacy Rule (45 CFR Part 164)
+#
+# NOTE: Domain allowlist values are examples.
+# Customize per deployment before production use.
+
+name: "Healthcare — NEN 7510 / HIPAA"
+description: |
+  Policy set for AI agents that handle Protected Health Information (PHI)
+  in healthcare contexts. Implements controls from NEN 7510 (Dutch
+  healthcare information security standard) and the HIPAA Privacy Rule.
+
+  Covers data residency restrictions via domain allowlisting, patient consent gates, and
+  prohibition of arbitrary code execution for high-risk healthcare agents.
+
+  IMPORTANT: The allowed domains in this manifest are examples.
+  Customize them for your deployment before production use.
+
+version: "1.0.4"
+
+policies:
+  # ==========================================================================
+  # AGENT REGISTRATION
+  # ==========================================================================
+
+  - name: "Agent must document its healthcare purpose"
+    description: |
+      NEN 7510 clause 5.1 — Information security policy: the purpose
+      and scope of information processing must be documented. Agents
+      handling PHI must declare their intended use.
+    rule_type: field_not_empty
+    params:
+      field: purpose
+    severity: high
+    enforcement_point: agent_registration
+  - name: "Agent must designate a responsible owner"
+    description: |
+      HIPAA 45 CFR 164.530(a)(1) — Covered entities must designate a
+      privacy official responsible for policies and procedures. The
+      owner_id field identifies the responsible party.
+    rule_type: field_not_empty
+    params:
+      field: owner_id
+    severity: high
+    enforcement_point: agent_registration
+  - name: "Healthcare agents must be classified as high risk"
+    description: |
+      NEN 7510 clause 5.2 — Risk assessment: AI agents processing PHI
+      are inherently high-risk. This policy restricts the manifest to
+      agents classified as high risk only.
+    rule_type: field_in_list
+    params:
+      field: risk_classification
+      values: ["high"]
+    severity: critical
+    enforcement_point: agent_registration
+  # ==========================================================================
+  # STEP EXECUTION
+  # ==========================================================================
+
+  - name: "Restrict data access to approved healthcare domains"
+    description: |
+      NEN 7510 clause 13.1 — Network security management: restrict
+      external communications to approved endpoints. This policy
+      allowlists domains that are approved for PHI data exchange.
+
+      IMPORTANT: Replace these example domains with your actual EHR
+      and FHIR endpoints before production use.
+    rule_type: domain_allowlist
+    params:
+      allowed_domains: ["ehr.example.com", "fhir.example.com"]
+      target_kinds: ["step.resource"]
+    severity: critical
+    enforcement_point: step_execution
+  - name: "PHI access requires patient consent gate"
+    description: |
+      HIPAA 45 CFR 164.508 — Uses and disclosures for which an
+      authorization is required. Resource access involving patient data
+      must be preceded by a patient_consent gate confirming a valid
+      authorization is on file.
+    rule_type: step_requires_gate
+    params:
+      target_kinds: ["step.resource"]
+      gate_kind: human
+    severity: critical
+    enforcement_point: step_execution
+  - name: "Code execution is forbidden for healthcare agents"
+    description: |
+      NEN 7510 clause 12.2 — Protection from malware: arbitrary code
+      execution by healthcare AI agents introduces unacceptable risk of
+      data breach or system compromise. This policy blocks step.exec
+      for all high-risk healthcare agents.
+    rule_type: step_forbidden_for_classification
+    params:
+      forbidden_kind: step.exec
+      agent_risk_classifications: ["high"]
+    severity: critical
+    enforcement_point: step_execution
