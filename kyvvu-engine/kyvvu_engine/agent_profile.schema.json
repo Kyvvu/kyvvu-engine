@@ -61,6 +61,23 @@
       "default": null,
       "title": "Description"
     },
+    "risk_classification": {
+      "anyOf": [
+        {
+          "enum": [
+            "minimal",
+            "limited",
+            "high"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Risk Classification"
+    },
     "declared_tools": {
       "anyOf": [
         {

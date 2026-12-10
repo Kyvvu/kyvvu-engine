@@ -14,12 +14,31 @@ import signal
 import socket
 import stat
 from pathlib import Path
-from typing import Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any
 
 import typer
 import yaml
 
 from . import flag_policy_files
+
+if TYPE_CHECKING:
+    from kyvvu_engine.io.exceptions import KyvvuBlockedError
+
+
+def _registration_refusal(error: KyvvuBlockedError) -> str:
+    """Name the refusing policies and the profile fields the caller can fix."""
+    from kyvvu_engine._decision import policy_label
+
+    violated = [policy for policy in error.result.policies if policy.violated]
+    labels = "; ".join(policy_label(policy.name, policy.manifest_name) for policy in violated)
+    fields = sorted({str(policy.rule_params["field"]) for policy in violated if "field" in policy.rule_params})
+    if fields == ["risk_classification"]:
+        hint = "Set risk_classification in your --profile YAML to minimal, limited or high."
+    elif fields:
+        hint = f"Set {', '.join(fields)} in your --profile YAML to meet these policies."
+    else:
+        hint = "Update your --profile YAML to meet these policies."
+    return " ".join(f"Error: registration refused by {labels}. {hint}".splitlines())
 
 
 def _exit_zero_after_shutdown(signum: int, frame: Any) -> None:
@@ -257,18 +276,11 @@ def serve(
         # only strand it. Only with no cache either is there genuinely no
         # source.
         typer.echo(
-            "Error: kyvvu-serve needs a policy source. There are two, and "
-            "only the last needs an account.\n\n"
-            "1. Your own manifest (no credentials):\n"
-            "    kyvvu-serve --policy-file path/to/manifest.yaml\n\n"
-            "2. The platform, which fetches an agent's assigned policies. It "
-            "needs an API key AND an agent key (both):\n"
-            f"    kyvvu-serve --api-url {resolved_url} --api-key KvKey-... --agent-key my-agent\n"
-            "  or via environment variables:\n"
-            f"    export KV_API_URL={resolved_url}\n"
-            "    export KV_API_KEY=KvKey-...\n"
-            "    export KV_AGENT_KEY=my-agent\n\n"
-            "To get an API key: open the dashboard and go to Workspace → API Keys.",
+            "Error: kyvvu-serve needs a policy source.\n"
+            "For local policies, use --policy-file path/to/manifest.yaml. No account is needed.\n"
+            f"For platform policies, use --api-url {resolved_url} --api-key KvKey-... --agent-key my-agent.\n"
+            "You can also set KV_API_URL, KV_API_KEY and KV_AGENT_KEY.\n"
+            "To create an API key, open Workspace → API Keys in the dashboard and select Create API Key.",
             err=True,
         )
         raise typer.Exit(1) from None
@@ -325,7 +337,17 @@ def serve(
             # the hook fetched under its own agent_key is accepted as its own.
             overrides["api_url"] = ""
 
-    app = KyvvuRunner.create_app(profile=agent_profile, token=token, idle_exit_seconds=idle_exit, **overrides)
+    from kyvvu_engine.io.exceptions import KyvvuBlockedError
+    from kyvvu_engine.io.platform import KyvvuAPIError
+
+    try:
+        app = KyvvuRunner.create_app(profile=agent_profile, token=token, idle_exit_seconds=idle_exit, **overrides)
+    except KyvvuBlockedError as exc:
+        typer.echo(_registration_refusal(exc), err=True)
+        raise typer.Exit(1) from None
+    except KyvvuAPIError as exc:
+        typer.echo(f"Error: registration failed: {' '.join(str(exc).splitlines())}", err=True)
+        raise typer.Exit(1) from None
     if extension is not None:
         import importlib
 
@@ -335,10 +357,17 @@ def serve(
         getattr(importlib.import_module(module), name)(app)
     status = app.state.kyvvu_runner.policy_status()
     if not status.governed and not allow_ungoverned:
-        typer.echo(
-            f"Error: kyvvu-serve has no policies in effect (load_state: {status.load_state.value}). Pass --allow-ungoverned to start anyway.",
-            err=True,
-        )
+        if status.load_state.value == "none_configured" and not local_source and not policy_cache_path:
+            message = (
+                "Error: no policies are assigned to this agent (load_state: none_configured). "
+                "Use --allow-ungoverned to start, then assign policies to the agent in the dashboard."
+            )
+        else:
+            message = (
+                f"Error: no policies are in effect (load_state: {status.load_state.value}). "
+                "Use --allow-ungoverned to start anyway."
+            )
+        typer.echo(message, err=True)
         raise typer.Exit(1) from None
 
     # Print startup summary

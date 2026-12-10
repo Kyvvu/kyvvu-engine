@@ -1,6 +1,12 @@
 # Changelog
 
-## [2.0.0] - Unreleased
+## [2.0.1] - Unreleased
+
+2.0.0 was frozen as a release candidate on TestPyPI only and was never published to PyPI; 2.0.1 is the first 2.x release. It contains everything listed under 2.0.0 below, plus:
+
+- Fix `kyvvu doctor` to report installed `kyvvu-cli`, `kyvvu-engine` and optional `kyvvu` distribution versions under their own names. A missing decorator package is informational; JSON adds `kyvvu-cli` and includes `kyvvu` only when installed.
+
+## [2.0.0] - Not published
 
 - **Breaking:** Plugin kinds are `harness` / `framework`; integrations JSON keys are `harness_integrations` / `framework_integrations`. Table headings and the doctor check use “Harness integrations” and “Framework integrations”.
 

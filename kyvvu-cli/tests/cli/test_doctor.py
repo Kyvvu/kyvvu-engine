@@ -195,6 +195,46 @@ def test_versions_check_reads_the_declared_range_from_metadata():
     assert ">=" in requirement
 
 
+@pytest.mark.parametrize("decorator_version", [None, "2.0.4"])
+@pytest.mark.parametrize("as_json", [False, True])
+def test_doctor_versions_names_installed_distributions(monkeypatch, tmp_path, decorator_version, as_json):
+    """The CLI and optional decorator have independent installed versions."""
+    from importlib import metadata
+
+    installed = {"kyvvu-cli": "2.0.3", "kyvvu-engine": "2.0.2"}
+    if decorator_version is not None:
+        installed["kyvvu"] = decorator_version
+
+    def version(name):
+        if name not in installed:
+            raise metadata.PackageNotFoundError(name)
+        return installed[name]
+
+    monkeypatch.setattr(metadata, "version", version)
+    monkeypatch.setattr(metadata, "requires", lambda name: ["kyvvu-engine>=2.0,<3"])
+    monkeypatch.setattr("kyvvu_cli.cli_plugins.doctor_checks", lambda: [])
+    monkeypatch.chdir(tmp_path)
+    result = runner.invoke(app, ["doctor", *(["--json"] if as_json else [])])
+    assert result.exit_code == 0, result.output
+    if as_json:
+        report = json.loads(result.stdout)
+        check = next(check for check in report["checks"] if check["name"] == "Versions")
+        assert check["status"] == "ok"
+        assert check["kyvvu-cli"] == installed["kyvvu-cli"]
+        assert check["kyvvu_engine"] == installed["kyvvu-engine"]
+        if decorator_version is None:
+            assert "kyvvu" not in check
+        else:
+            assert check["kyvvu"] == decorator_version
+        detail = check["detail"]
+    else:
+        detail = next(line for line in result.stdout.splitlines() if "Versions" in line)
+        assert detail.startswith("✓ Versions")
+    assert "kyvvu-cli 2.0.3" in detail
+    assert "kyvvu-engine 2.0.2" in detail
+    assert ("kyvvu is not installed" if decorator_version is None else "kyvvu 2.0.4") in detail
+
+
 def test_versions_check_fails_when_the_engine_is_out_of_range():
     """An engine outside the declared range is a fail with the range named."""
     with patch.object(doctor_module, "_installed_version", return_value="0.1.0"):

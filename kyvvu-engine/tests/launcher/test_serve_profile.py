@@ -384,3 +384,92 @@ def test_profile_with_local_policy_file_never_contacts_platform(
     decision = evaluate_execution(served_apps[0], "local-agent")
     assert decision["action"] == "block"
     assert decision["blocked"] is True
+
+
+@pytest.mark.parametrize("classification", ["minimal", "limited", "high"])
+def test_profile_sends_risk_classification(
+    platform: FakePlatform, served_apps: list[Any], tmp_path: Path, classification: str,
+) -> None:
+    platform.policies = [
+        {**POLICIES[0], "name": "Risk required", "rule_type": "field_in_list",
+         "params": {"field": "risk_classification", "values": ["minimal", "limited", "high"]}},
+        POLICIES[1],
+    ]
+    profile = write_profile(tmp_path)
+    profile.write_text(profile.read_text() + f"risk_classification: {classification}\n")
+    result = CliRunner().invoke(cli, [
+        "--profile", str(profile), "--api-url", platform.url,
+        "--api-key", "KvKey-test", "--agent-key", AGENT_KEY,
+    ])
+    assert result.exit_code == 0, result.output
+    payload = platform.requests[0][2]
+    assert payload is not None
+    assert payload["risk_classification"] == classification
+
+
+@pytest.mark.parametrize("classification", ["unacceptable", "unclassified", "HIGH", "unknown"])
+def test_profile_rejects_invalid_risk_classification(
+    platform: FakePlatform, served_apps: list[Any], tmp_path: Path, classification: str,
+) -> None:
+    profile = write_profile(tmp_path)
+    profile.write_text(profile.read_text() + f"risk_classification: {classification}\n")
+    result = CliRunner().invoke(cli, [
+        "--profile", str(profile), "--api-url", platform.url,
+        "--api-key", "KvKey-test", "--agent-key", AGENT_KEY,
+    ])
+    assert result.exit_code == 2
+    assert "risk_classification" in result.output
+    assert platform.requests == []
+
+
+def test_registration_refusal_names_policies_field_and_fix(
+    platform: FakePlatform, served_apps: list[Any], tmp_path: Path,
+) -> None:
+    platform.policies = [
+        {**POLICIES[0], "name": "Risk required", "manifest_name": manifest,
+         "params": {"field": "risk_classification"}}
+        for manifest in ("OWASP", "EU AI Act")
+    ]
+    result = CliRunner().invoke(cli, [
+        "--profile", str(write_profile(tmp_path)), "--api-url", platform.url,
+        "--api-key", "KvKey-test", "--agent-key", AGENT_KEY,
+    ])
+    assert result.exit_code == 1
+    assert "Traceback" not in result.output
+    assert [line for line in result.stderr.splitlines() if line.startswith("Error:")] == [(
+        "Error: registration refused by Risk required (manifest OWASP); "
+        "Risk required (manifest EU AI Act). Set risk_classification in your --profile YAML "
+        "to minimal, limited or high."
+    )]
+    assert isinstance(result.exception, SystemExit)
+    assert served_apps == []
+
+
+def test_empty_platform_explains_how_to_assign_policies(
+    platform: FakePlatform, served_apps: list[Any], tmp_path: Path,
+) -> None:
+    platform.policies = []
+    arguments = ["--profile", str(write_profile(tmp_path)), "--api-url", platform.url,
+                 "--api-key", "KvKey-test", "--agent-key", AGENT_KEY]
+    result = CliRunner().invoke(cli, arguments)
+    assert result.exit_code == 1
+    assert [line for line in result.stderr.splitlines() if line.startswith("Error:")] == [(
+        "Error: no policies are assigned to this agent (load_state: none_configured). "
+        "Use --allow-ungoverned to start, then assign policies to the agent in the dashboard."
+    )]
+    assert served_apps == []
+    allowed = CliRunner().invoke(cli, [*arguments, "--allow-ungoverned"])
+    assert allowed.exit_code == 0, allowed.output
+    assert TestClient(served_apps[0]).get("/health").json()["governed"] is False
+
+
+def test_missing_source_explains_local_and_platform_setup(platform: FakePlatform) -> None:
+    result = CliRunner().invoke(cli, ["--api-url", "http://127.0.0.1:9"])
+    assert result.exit_code == 1
+    assert result.stderr == (
+        "Error: kyvvu-serve needs a policy source.\n"
+        "For local policies, use --policy-file path/to/manifest.yaml. No account is needed.\n"
+        "For platform policies, use --api-url http://127.0.0.1:9 --api-key KvKey-... --agent-key my-agent.\n"
+        "You can also set KV_API_URL, KV_API_KEY and KV_AGENT_KEY.\n"
+        "To create an API key, open Workspace → API Keys in the dashboard and select Create API Key.\n"
+    )

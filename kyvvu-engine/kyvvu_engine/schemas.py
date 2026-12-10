@@ -21,7 +21,7 @@ import math
 from datetime import datetime, timezone
 from difflib import get_close_matches
 from enum import Enum
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import (
     AwareDatetime,
@@ -53,6 +53,7 @@ class AgentProfile(BaseModel):
     owner_id: str | None = None
     maintainer_id: str | None = None
     description: str | None = None
+    risk_classification: Literal["minimal", "limited", "high"] | None = None
     declared_tools: list[str] | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
     store_metadata: bool = False

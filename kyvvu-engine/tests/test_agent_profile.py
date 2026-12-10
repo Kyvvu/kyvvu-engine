@@ -22,7 +22,7 @@ def _public_profile() -> Any:
     return kyvvu_engine.AgentProfile
 
 
-def test_agent_profile_defaults_maintainer_and_metadata_without_runtime_classification() -> None:
+def test_agent_profile_defaults_maintainer_metadata_and_optional_classification() -> None:
     profile_type = _public_profile()
     profile = profile_type(owner_id="owner@example.test")
 
@@ -33,11 +33,12 @@ def test_agent_profile_defaults_maintainer_and_metadata_without_runtime_classifi
         "maintainer_id": "owner@example.test",
         "description": None,
         "declared_tools": None,
+        "risk_classification": None,
         "metadata": {},
         "store_metadata": False,
     }
     assert "environment" not in profile_type.model_fields
-    assert "risk_classification" not in profile_type.model_fields
+    assert "risk_classification" in profile_type.model_fields
     assert "agent_key" not in profile_type.model_fields
 
 

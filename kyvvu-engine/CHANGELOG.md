@@ -1,6 +1,14 @@
 # Changelog
 
-## [2.0.0] - Unreleased
+## [2.0.1] - Unreleased
+
+2.0.0 was frozen as a release candidate on TestPyPI only and was never published to PyPI; 2.0.1 is the first 2.x release. It contains everything listed under 2.0.0 below, plus:
+
+- **Added:** `AgentProfile` (and the `--profile` YAML) accepts `risk_classification` (`minimal`, `limited` or `high`) and sends it on registration, so manifests that require a classification no longer block a profile-registered agent.
+- **Fixed:** A registration refused by a policy prints one line naming the policies, the manifests and the field to set, instead of a traceback.
+- **Changed:** Clearer `kyvvu-serve` startup messages: the policy source, a start with nothing assigned (`--allow-ungoverned`), and where to create an API key (Workspace → API Keys).
+
+## [2.0.0] - Not published
 
 - **Breaking:** Rename the public `agent_decision` module and export to `harness_decision`, without an alias. Update imports to `from kyvvu_engine import harness_decision`. This removal requires engine major version 2.
 

@@ -46,10 +46,10 @@ logger = logging.getLogger(__name__)
 _POLICY_PAGE_SIZE = 1000
 _POLICY_MAX_PAGES = 20
 _AGENT_ID_HEADER = "X-Kyvvu-Agent-Id"
-# Sent with a registration from the client's configuration rather than the
-# profile. The platform's record of them is authoritative for evaluation (an
-# administrator may have classified the agent higher); they stand in only where
-# the response does not say.
+# Sent with registration from the profile or client configuration. The
+# platform's record is authoritative for evaluation (an administrator may have
+# classified the agent higher); caller values stand in only where the response
+# does not say.
 _CLIENT_FIELDS = ("risk_classification", "environment")
 _REPORT_HEADERS = {"User-Agent": f"kyvvu-engine/{ENGINE_VERSION}", "X-Kyvvu-Wire-Version": "1"}
 
@@ -614,10 +614,9 @@ class PlatformClient:
         """Register *profile*, or return a matching cached identity.
 
         *risk_classification* is the agent's EU AI Act class (``high``,
-        ``limited``, ``minimal``). It is not part of :class:`AgentProfile`
-        because it belongs to the client configuration, like the environment
-        taken from the settings; it is sent with the registration and seen by
-        the registration policies.
+        ``limited``, ``minimal``). When supplied, it overrides the profile
+        classification. Otherwise the profile supplies it. The environment comes from the settings; both
+        fields are sent with registration and seen by registration policies.
         """
         with self.settings._registration_resolution():
             return self._register_agent(profile, risk_classification=risk_classification)
@@ -672,7 +671,7 @@ class PlatformClient:
         """What the caller registers: the profile plus the client's classification."""
         return {
             **profile.model_dump(),
-            "risk_classification": risk_classification,
+            "risk_classification": risk_classification if risk_classification is not None else profile.risk_classification,
             "environment": self._environment,
         }
 

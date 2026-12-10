@@ -72,7 +72,6 @@ import httpx
 import typer
 
 from kyvvu_cli import exit_codes
-from kyvvu_cli.__version__ import __version__
 from kyvvu_cli.project_environment import project_settings_env
 
 # The minimum Python this package supports. Mirrors ``requires-python`` in
@@ -306,13 +305,21 @@ def check_versions(distributions: Optional[Mapping[str, str]] = None) -> Check:
     Returns:
         The check result.
     """
+    cli = _installed_version("kyvvu-cli")
     engine = distributions.get("kyvvu-engine") if distributions is not None else _installed_version("kyvvu-engine")
-    data: Dict[str, Any] = {"kyvvu": __version__, "kyvvu_engine": engine}
+    decorator = distributions.get("kyvvu") if distributions is not None else _installed_version("kyvvu")
+    data: Dict[str, Any] = {"kyvvu-cli": cli, "kyvvu_engine": engine}
+    if decorator is not None:
+        data["kyvvu"] = decorator
+    versions = ", ".join(
+        f"{name} {version}" if version is not None else f"{name} is not installed"
+        for name, version in (("kyvvu-cli", cli), ("kyvvu-engine", engine), ("kyvvu", decorator))
+    )
     if engine is None:
         return Check(
             name="Versions",
             status=Status.fail,
-            detail=f"kyvvu {__version__}; kyvvu-engine is not installed",
+            detail=versions,
             remedy="pip install 'kyvvu-engine'",
             data=data,
         )
@@ -323,7 +330,7 @@ def check_versions(distributions: Optional[Mapping[str, str]] = None) -> Check:
         return Check(
             name="Versions",
             status=Status.info,
-            detail=f"kyvvu {__version__}, kyvvu-engine {engine} (no declared range found)",
+            detail=f"{versions} (no declared range found)",
             data=data,
         )
 
@@ -339,7 +346,7 @@ def check_versions(distributions: Optional[Mapping[str, str]] = None) -> Check:
                 name="Versions",
                 status=Status.info,
                 detail=(
-                    f"kyvvu {__version__}, kyvvu-engine {engine}; "
+                    f"{versions}; "
                     f"declared {requirement} — not verified (packaging not installed)"
                 ),
                 data=data,
@@ -351,7 +358,7 @@ def check_versions(distributions: Optional[Mapping[str, str]] = None) -> Check:
             return Check(
                 name="Versions",
                 status=Status.info,
-                detail=f"kyvvu {__version__}, kyvvu-engine {engine}; declared {requirement}",
+                detail=f"{versions}; declared {requirement}",
                 data=data,
             )
 
@@ -360,14 +367,14 @@ def check_versions(distributions: Optional[Mapping[str, str]] = None) -> Check:
         return Check(
             name="Versions",
             status=Status.fail,
-            detail=f"kyvvu {__version__} needs kyvvu-engine{requirement}, found {engine}",
+            detail=f"{versions}; kyvvu-cli needs kyvvu-engine{requirement}, found {engine}",
             remedy=f"pip install -U 'kyvvu-engine{requirement}'",
             data=data,
         )
     return Check(
         name="Versions",
         status=Status.ok,
-        detail=f"kyvvu {__version__}, kyvvu-engine {engine} (satisfies {requirement})",
+        detail=f"{versions} (satisfies {requirement})",
         data=data,
     )
 
