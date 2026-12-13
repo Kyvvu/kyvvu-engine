@@ -6,5 +6,5 @@ release set this CLI ships in. It stays a literal because the docs tooling
 loads this file on its own, without the package installed.
 """
 
-SDK_VERSION = "2.0.0"
+SDK_VERSION = "2.0.1"
 SDK_REQUIREMENT = f"kyvvu>={SDK_VERSION},<{int(SDK_VERSION.split('.')[0]) + 1}.0.0"

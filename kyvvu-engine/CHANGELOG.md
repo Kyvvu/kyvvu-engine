@@ -1,8 +1,12 @@
 # Changelog
 
-## [2.0.1] - Unreleased
+## [2.0.2] - Unreleased
 
-2.0.0 was frozen as a release candidate on TestPyPI only and was never published to PyPI; 2.0.1 is the first 2.x release. It contains everything listed under 2.0.0 below, plus:
+2.0.0 and 2.0.1 were frozen as release candidates on TestPyPI only and were never published to PyPI; 2.0.2 is the first 2.x release. It contains everything listed under 2.0.1 and 2.0.0 below, with no code changes since 2.0.1: it was re-frozen together with the 2.0.1 integration packages.
+
+## [2.0.1] - Not published
+
+A release candidate on TestPyPI only. Everything listed under 2.0.0 below, plus:
 
 - **Added:** `AgentProfile` (and the `--profile` YAML) accepts `risk_classification` (`minimal`, `limited` or `high`) and sends it on registration, so manifests that require a classification no longer block a profile-registered agent.
 - **Fixed:** A registration refused by a policy prints one line naming the policies, the manifests and the field to set, instead of a traceback.
