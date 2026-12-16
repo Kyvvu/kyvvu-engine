@@ -19,6 +19,7 @@ from kyvvu_engine.engine import PolicyEngine
 from kyvvu_engine.io.runner import KyvvuRunner
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from tests_support.monorepo import skip_outside_monorepo
 from tests_support.pytest_network import fail_on_external_network as _network_guard  # noqa: F401
 from tests_support.pytest_network import loopback_network  # noqa: F401
 
@@ -137,3 +138,7 @@ def load_policy(engine: PolicyEngine):
         engine.load_policies(list(loaded))
 
     return _load
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    skip_outside_monorepo(items)

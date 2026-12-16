@@ -3,6 +3,10 @@
 import runpy
 from pathlib import Path
 
+import pytest
+
+pytestmark = pytest.mark.monorepo
+
 
 def test_repo_level_aag_checker_is_importable_by_engine_tests() -> None:
     root = Path(__file__).resolve().parents[2]

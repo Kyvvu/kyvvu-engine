@@ -11,6 +11,8 @@ import pytest
 
 from kyvvu_engine.schemas import ActionKind, Behavior
 
+pytestmark = pytest.mark.monorepo
+
 _ROOT = Path(__file__).resolve().parents[2]
 _SAMPLES = _ROOT / "docs-site/samples"
 _OUTPUT_GUIDE = _ROOT / "docs/getting-started/understanding-output.md"

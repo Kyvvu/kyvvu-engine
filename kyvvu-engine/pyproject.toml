@@ -100,7 +100,10 @@ python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
 asyncio_mode = "auto"
-markers = ["latency: timing-sensitive engine performance tests"]
+markers = [
+    "latency: timing-sensitive engine performance tests",
+    "monorepo: reads files only the source repository carries; skipped in the public one",
+]
 
 [tool.mypy]
 strict = true

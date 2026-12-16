@@ -6,6 +6,8 @@ import inspect
 import re
 from pathlib import Path
 
+import pytest
+
 import kyvvu_engine
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -274,6 +276,7 @@ def test_import_disposition_check_rejects_undocumented_or_mislabeled_exports() -
     assert _disposition_export_errors([("kyvvu_engine.schemas", "Behavior", "promote")], new_exports) == []
 
 
+@pytest.mark.monorepo
 def test_stability_contract_is_published_separately_from_internal_guarantees() -> None:
     stability = (_REPO_ROOT / "docs/reference/stability.md").read_text(encoding="utf-8")
     assert "# Interface stability and versioning" in stability
@@ -341,6 +344,7 @@ def test_runner_and_engine_offer_no_history_replay_methods() -> None:
     assert not present, f"history replay is not part of the engine's public API: {present}"
 
 
+@pytest.mark.monorepo
 def test_generated_engine_reference_documents_no_history_replay_methods() -> None:
     """The published engine reference does not advertise history replay."""
     reference = (

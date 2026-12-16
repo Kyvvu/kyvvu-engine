@@ -167,6 +167,7 @@ def test_policy_fail_mode_reads_the_policy_prefixed_variable(monkeypatch: pytest
     assert KyvvuSettings().fail_mode == "open"
 
 
+@pytest.mark.monorepo
 @pytest.mark.parametrize(
     "source,documented_defaults",
     [

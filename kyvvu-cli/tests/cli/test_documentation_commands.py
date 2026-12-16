@@ -90,6 +90,7 @@ def test_explain_refuses_unknown_or_nonexception_names(name: str) -> None:
     assert "Unknown rule or public exception" in result.output
 
 
+@pytest.mark.monorepo
 def test_schema_prints_the_same_editor_contract_as_the_site() -> None:
     result = runner.invoke(app, ["manifest", "schema"])
     assert result.exit_code == 0, result.output

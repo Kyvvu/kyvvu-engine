@@ -110,6 +110,7 @@ def test_policy_definition_suggests_params_for_misspelled_key() -> None:
     assert "did you mean" in message
 
 
+@pytest.mark.monorepo
 def test_policy_definition_accepts_current_platform_policy_fields() -> None:
     schema_path = Path(__file__).resolve().parents[2] / "kyvvu-api/app/policies/schemas.py"
     module = ast.parse(schema_path.read_text(encoding="utf-8"))

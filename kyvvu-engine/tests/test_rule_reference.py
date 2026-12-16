@@ -13,6 +13,7 @@ from kyvvu_engine import PolicyEngine, PolicyLoadError
 from kyvvu_engine.schemas import EvalContext
 
 
+@pytest.mark.monorepo
 def test_documented_rule_names_match_registry() -> None:
     reference = Path(__file__).resolve().parents[2] / "docs/policies/rules-reference.md"
     documented = re.findall(r"^\| `([a-z_]+)` \|", reference.read_text(), re.MULTILINE)
@@ -32,6 +33,7 @@ def test_documented_rule_names_match_registry() -> None:
     assert all("requires" not in rule for rule in registry.values())
 
 
+@pytest.mark.monorepo
 def test_every_registered_rule_has_a_time_complexity_in_the_reference() -> None:
     reference = Path(__file__).resolve().parents[2] / "docs/policies/rules-reference.md"
     rows: dict[str, tuple[list[str], list[str]]] = {}

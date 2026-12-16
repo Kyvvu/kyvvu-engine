@@ -42,6 +42,8 @@ from kyvvu_engine.serve.launcher import app as cli
 
 from .policy_fixture import POLICY_FILE
 
+pytestmark = pytest.mark.monorepo
+
 _DOC = Path(__file__).resolve().parents[3] / "docs" / "integrations" / "rest-api.md"
 _SERVE_SECTION = "## `kyvvu-serve` (local engine)"
 _DOCUMENTED_BASE = "http://127.0.0.1:8080"

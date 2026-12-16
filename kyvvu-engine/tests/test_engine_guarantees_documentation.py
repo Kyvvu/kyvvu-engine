@@ -65,6 +65,7 @@ def _section(sections: dict[str, str], heading_pattern: str) -> str:
     return body
 
 
+@pytest.mark.monorepo
 def test_public_entry_points_link_the_stability_contract() -> None:
     readme = (_ENGINE_ROOT / "README.md").read_text(encoding="utf-8")
     readme_targets = re.findall(r"\[[^]]+\]\(([^)]+)\)", readme)
@@ -210,6 +211,7 @@ def test_source_contract_is_titled_and_numbered_one_to_eight() -> None:
         assert re.search(title_pattern, title, re.IGNORECASE), f"section {number} is titled {title!r}"
 
 
+@pytest.mark.monorepo
 def test_published_contract_has_the_current_reference_structure() -> None:
     contract = _CONTRACT_PAGES["published"].read_text(encoding="utf-8")
     assert re.search(r"(?m)^# Engine contract$", contract)
@@ -246,6 +248,7 @@ def test_source_contract_summarises_running_an_agent_and_policy_sources_and_link
         )
 
 
+@pytest.mark.monorepo
 def test_published_contract_walks_through_running_an_agent_and_policy_sources() -> None:
     # The walkthrough and policy source samples moved to their own reference pages.
     pages = {
@@ -263,6 +266,7 @@ def test_published_contract_walks_through_running_an_agent_and_policy_sources() 
         assert "<!-- sample: engine/" in body, f"{page} shows its behavior through a tested sample"
 
 
+@pytest.mark.monorepo
 def test_contract_explains_what_the_engine_does_and_its_concepts(contract: str) -> None:
     does = _contract_section(contract, "What the engine does")
     for term in ("allow", "warn", "block", "task", "AAG"):
@@ -282,6 +286,7 @@ def test_contract_explains_what_the_engine_does_and_its_concepts(contract: str) 
         assert term in concepts, f"the linked concepts must define {term}"
 
 
+@pytest.mark.monorepo
 def test_contract_explains_what_evaluation_returns(contract: str) -> None:
     returns = _contract_section(contract, "What evaluation returns")
     for term in ("EvalResult", "recorded_seq", "allow", "warn", "block"):
@@ -290,6 +295,7 @@ def test_contract_explains_what_evaluation_returns(contract: str) -> None:
     assert re.search(r"per-policy|PolicyResult", returns), "evaluation returns must explain per-policy outcomes"
 
 
+@pytest.mark.monorepo
 def test_contract_guarantees_cover_determinism_task_lifecycle_and_events(contract: str) -> None:
     guarantees = _contract_section(contract, "Guarantees")
     determinism = _contract_section(guarantees, "Determinism")
@@ -302,6 +308,7 @@ def test_contract_guarantees_cover_determinism_task_lifecycle_and_events(contrac
     assert _contract_section(guarantees, "What happens to the events you send")
 
 
+@pytest.mark.monorepo
 def test_events_section_is_the_agreed_text_with_only_the_verify_item_resolved(contract: str) -> None:
     body = _readable(_contract_section(contract, "What happens to the events you send"))
     before, after = (_readable(part) for part in _AGREED_EVENTS_TEXT.split(_VERIFY_ITEM))
@@ -318,6 +325,7 @@ def test_events_section_is_the_agreed_text_with_only_the_verify_item_resolved(co
     )
 
 
+@pytest.mark.monorepo
 def test_threat_model_states_policy_sets_are_unsigned(contract: str) -> None:
     threat = _readable(_contract_section(contract, "Threat model and limits"))
     assert re.search(r"unsigned|not signed", threat, re.IGNORECASE), "policy sets are unsigned in 1.0"
@@ -329,12 +337,14 @@ def test_threat_model_states_policy_sets_are_unsigned(contract: str) -> None:
     assert "Ed25519" not in threat and not re.search(r"\b1\.[1-9x]\b", threat), "no roadmap promise"
 
 
+@pytest.mark.monorepo
 def test_stability_section_links_the_stability_policy(contract: str) -> None:
     stability = _contract_section(contract, "Stability and versioning")
     targets = re.findall(r"\]\(([^)]+)\)", stability)
     assert any("reference/stability" in target for target in targets), f"the stability section links the policy, found {targets}"
 
 
+@pytest.mark.monorepo
 def test_contract_carries_no_import_register(contract: str) -> None:
     assert "First-party import decisions" not in contract
     assert not re.search(r"(?m)^\|[^|\n]*\|[^|\n]*\|\s*(?:promote|move|replace)\s*\|", contract), (
@@ -347,6 +357,7 @@ def test_contributing_guide_holds_the_first_party_import_register() -> None:
     assert re.search(r"(?m)^#+\s+First-party import decisions\s*$", contributing)
 
 
+@pytest.mark.monorepo
 def test_retired_audit_trail_disclaimer_appears_nowhere_in_engine_or_site_docs() -> None:
     retired = "not a 1.0 " + "guarantee"  # split so this file does not match itself
     listed = subprocess.run(

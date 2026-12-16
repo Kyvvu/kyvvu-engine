@@ -10,6 +10,7 @@ from kyvvu_cli import config
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tests_support.pytest_network import fail_on_external_network, loopback_network  # noqa: E402, F401
+from tests_support.monorepo import skip_outside_monorepo  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
@@ -24,3 +25,7 @@ def isolate_cli_environment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
     for name in tuple(os.environ):
         if name.startswith("KV_"):
             monkeypatch.delenv(name)
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    skip_outside_monorepo(items)

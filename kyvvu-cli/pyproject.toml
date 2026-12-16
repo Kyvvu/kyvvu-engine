@@ -66,7 +66,10 @@ kyvvu_cli = ["py.typed", "_build_info.json", "templates/default/*.tmpl"]
 timeout = 120
 testpaths = ["tests"]
 pythonpath = ["."]
-markers = ["integration: requires a running local platform"]
+markers = [
+    "integration: requires a running local platform",
+    "monorepo: reads files only the source repository carries; skipped in the public one",
+]
 
 [tool.mypy]
 mypy_path = ["../kyvvu-engine"]

@@ -8,6 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -77,18 +78,21 @@ def test_every_latency_case_has_the_latency_marker():
     assert selected == all_cases
 
 
+@pytest.mark.monorepo
 def test_make_test_does_not_collect_latency_cases():
     commands = [line for line in _make_commands("test") if "--directory kyvvu-engine" in line]
     assert commands
     assert all(not _collect(command) for command in commands)
 
 
+@pytest.mark.monorepo
 def test_required_engine_jobs_do_not_collect_latency_cases():
     commands = _engine_ci_commands()
     assert commands
     assert all(not _collect(command) for command in commands)
 
 
+@pytest.mark.monorepo
 def test_separate_runner_collects_all_latency_cases():
     all_cases = _collect(f"pytest {LATENCY_FILE}", all_cases=True)
     assert all_cases

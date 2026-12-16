@@ -57,6 +57,7 @@ def test_snapshot_is_in_canonical_form() -> None:
     )
 
 
+@pytest.mark.monorepo
 def test_regeneration_script_writes_the_committed_snapshot(tmp_path: Path) -> None:
     script = Path(__file__).resolve().parents[3] / "scripts" / "update-rule-contract.py"
     output = tmp_path / "rule_contract.json"

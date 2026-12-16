@@ -71,6 +71,7 @@ def test_pii_rule_is_unknown_at_every_condition_depth(wrapper: str) -> None:
         }])
 
 
+@pytest.mark.monorepo
 def test_rule_reference_lists_the_26_available_rules() -> None:
     reference = (_ROOT / "docs/policies/rules-reference.md").read_text()
     assert "All 26 built-in rule functions" in reference
@@ -100,11 +101,13 @@ def test_updated_public_manifest_is_mirrored_and_loadable(
     PolicyEngine().load_policies(load_manifest_policies(public))
 
 
+@pytest.mark.monorepo
 @pytest.mark.parametrize("guide", _GUIDES)
 def test_current_guidance_does_not_offer_the_pii_rule(guide: str) -> None:
     assert "pii_in_request" not in (_ROOT / guide).read_text()
 
 
+@pytest.mark.monorepo
 def test_rule_reference_explains_pii_rule_retirement() -> None:
     reference = (_ROOT / "docs/policies/rules-reference.md").read_text()
     assert "The `pii_in_request` rule is retired" in reference

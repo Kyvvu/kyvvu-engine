@@ -234,6 +234,7 @@ def test_shipped_owasp_taint_counts_attempts() -> None:
     assert all(node["params"].get("count_attempts") is True for node in conditions), path
 
 
+@pytest.mark.monorepo
 @pytest.mark.parametrize(
     "relative_path",
     [
